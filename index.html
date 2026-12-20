@@ -37,7 +37,6 @@ footer{max-width:1100px;margin:0 auto;padding:0 20px 48px;color:var(--mute);font
 <p>Las cuatro aplicaciones en un solo lugar. Es una demostración: todo funciona en tu navegador con datos de ejemplo y lo que cambies queda guardado solo en tu equipo.</p>
 </header>
 <main id="list"><div class="track"></div></main>
-<footer>Código: <a href="https://github.com/djsegovia22/logistica-design">github.com/djsegovia22/logistica-design</a></footer>
 <script>
 {
 const apps=[
@@ -47,12 +46,11 @@ const apps=[
  {n:"App Logística",d:"Dashboard, requerimientos, actividades, pendientes, calendario, retiros OC, flota y operadores.",c:"--green",href:"demo/logistica/",code:"APP-LOGISTICA",note:"Entrar con admin@demo.cl / demo1234. La primera carga tarda unos segundos."}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const repo='https://github.com/djsegovia22/logistica-design/tree/main/';
 document.getElementById('list').insertAdjacentHTML('beforeend',apps.map(a=>`
 <section class="st ${a.cls||''}" style="--c:var(${a.c})">
  <div class="dot"></div>
  <div class="card"><h2>${esc(a.n)}</h2><p>${esc(a.d)}</p>
- <div class="btns"><a class="btn" href="${esc(a.href)}">Abrir ${esc(a.n)}</a><a class="btn alt" href="${esc(repo+a.code)}">Ver código</a></div>
+ <div class="btns"><a class="btn" href="${esc(a.href)}">Abrir ${esc(a.n)}</a></div>
  <div class="note">${esc(a.note)}</div></div>
 </section>`).join(''));
 }
