@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App Logística · Demo</title>
+<style>
+html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,sans-serif;background:#f4f5f7}
+#bar{position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#00a05a;color:#fff;z-index:2;overflow-x:auto;white-space:nowrap}
+#bar a,#bar button{color:#fff;background:none;border:1px solid #fff8;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer;text-decoration:none}
+#bar b{font-weight:700}
+#bar .sp{flex:1}
+#view{position:fixed;top:38px;left:0;width:100%;height:calc(100% - 38px);border:0;background:#fff}
+#load{position:fixed;inset:38px 0 0;display:grid;place-items:center;background:#fff;z-index:1;text-align:center;color:#333}
+#load[hidden]{display:none}
+#load .b{width:min(320px,80vw);height:8px;border-radius:4px;background:#e6e8eb;overflow:hidden;margin:14px auto 0}
+#load .b i{display:block;height:100%;width:0;background:#00a05a;transition:width .3s}
+#busy{position:fixed;top:38px;left:0;height:3px;width:0;background:#ffb400;z-index:3;transition:width .4s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="bar"><b>App Logística · demo</b><span>Datos de ejemplo. Entrar: <b>admin@demo.cl</b> / <b>demo1234</b> (también usuario@demo.cl y operador@demo.cl)</span><span class="sp"></span><button id="reset" type="button">Restablecer datos</button><a href="../">Volver al menú</a></div>
+<div id="busy"></div>
+<div id="load"><div><div id="msg">Cargando la aplicación…</div><div class="b"><i id="prog"></i></div><p style="color:#777;font-size:13px">La primera vez tarda unos segundos: la app corre completa dentro de tu navegador.</p></div></div>
+<iframe id="view" title="App Logística"></iframe>
+<script src="../pyodide/pyodide.js"></script>
+<script>
+{
+const APP = new URL('../../APP-LOGISTICA/', location.href).href;
+const STATIC = APP + 'static/';
+const TEMPLATES = ['_day_list','_supplier_line','agenda','base','calendar','dashboard','destinations','login','my_requests','new','oc_retiros','operator_tasks','operators','report','report_email','requirement_created','requirements','settings','todos','user_edit','users','vehicles'];
+const WHEELS = ['werkzeug-3.1.3','flask-3.1.1','itsdangerous-2.2.0','click-8.1.8','blinker-1.9.0'].map(w => new URL('wheels/' + w + '-py3-none-any.whl', location.href).href);
+const COOKIE_KEY = 'demo-logistica-cookie';
+const $ = id => document.getElementById(id);
+const view = $('view');
+let py, handle, current = '/';
+const step = (t, p) => { $('msg').textContent = t; $('prog').style.width = p + '%'; };
+const text = async u => { const r = await fetch(u); if (!r.ok) throw new Error('No se pudo leer ' + u); return r.text(); };
+
+async function boot() {
+  step('Cargando Python…', 10);
+  py = await loadPyodide({ indexURL: new URL('../pyodide/', location.href).href });
+  step('Cargando Flask y SQLite…', 40);
+  await py.loadPackage(['sqlite3', 'jinja2', 'markupsafe', ...WHEELS]);
+  step('Cargando la aplicación…', 65);
+  const FS = py.FS;
+  FS.mkdirTree('/app/templates'); FS.mkdirTree('/data');
+  FS.mount(py.FS.filesystems.IDBFS, {}, '/data');
+  await new Promise((ok, ko) => FS.syncfs(true, e => e ? ko(e) : ok()));
+  const files = await Promise.all([text(APP + 'app.py'), text('seed.py'), ...TEMPLATES.map(t => text(APP + 'templates/' + t + '.html'))]);
+  FS.writeFile('/app/app.py', files[0]); FS.writeFile('/app/seed.py', files[1]);
+  TEMPLATES.forEach((t, i) => FS.writeFile('/app/templates/' + t + '.html', files[i + 2]));
+  step('Preparando la base de datos…', 85);
+  py.runPython(`
+import os, sys, types
+# Pyodide no trae ssl. Los módulos de red se cargan sin él y la app recibe un ssl vacío:
+# correo y planillas en línea no funcionan en la demo y la app ya maneja ese error.
+import urllib.request, http.client, smtplib, flask, werkzeug.serving
+def _no_ssl(*a, **k): raise OSError('Sin red en la demo')
+sys.modules['ssl'] = types.SimpleNamespace(create_default_context=_no_ssl, SSLContext=object)
+# Pyodide no trae hashlib.scrypt ni pbkdf2_hmac (vienen de OpenSSL): pbkdf2 en Python puro, con menos vueltas
+import hashlib, hmac
+def _pbkdf2(name, password, salt, iterations, dklen=None):
+    h = hmac.new(password, digestmod=name); size = h.digest_size; dklen = dklen or size; out = b''; i = 1
+    while len(out) < dklen:
+        u = hmac.new(password, salt + i.to_bytes(4, 'big'), name).digest(); acc = int.from_bytes(u, 'big')
+        for _ in range(iterations - 1):
+            u = hmac.new(password, u, name).digest(); acc ^= int.from_bytes(u, 'big')
+        out += acc.to_bytes(size, 'big'); i += 1
+    return out[:dklen]
+hashlib.pbkdf2_hmac = _pbkdf2
+import werkzeug.security as _ws
+_gph = _ws.generate_password_hash
+_ws.generate_password_hash = lambda p, method='scrypt', salt_length=16: _gph(p, 'pbkdf2:sha256:1000', salt_length)
+os.environ['DB_PATH']='/data/demo.db'; os.environ['UPLOAD_DIR']='/data/uploads'; os.environ['SECRET_KEY']='demo-logistica-basica'
+sys.path.insert(0,'/app')
+first = not os.path.exists('/data/demo.db')
+import app as A
+if first:
+    import seed
+    seed.seed('/data/demo.db', A.oc_sheet_tabs(), A.OC_MONTH_ABBR)
+client = A.app.test_client()
+def set_cookie(v):
+    if v: client.set_cookie('logistica_basica', v)
+def handle(method, path, body, ctype):
+    kw = {}
+    if body is not None:
+        kw['data'] = bytes(body.to_py()); kw['content_type'] = ctype
+    r = client.open(path, method=method, follow_redirects=True, **kw)
+    q = r.request.query_string.decode()
+    ck = client.get_cookie('logistica_basica')
+    return [r.status_code, r.request.path + ('?' + q if q else ''), r.content_type or '', r.get_data(), ck.value if ck else '']
+`);
+  try { py.globals.get('set_cookie')(localStorage.getItem(COOKIE_KEY) || ''); } catch (e) {}
+  handle = py.globals.get('handle');
+  await persist();
+  $('load').hidden = true;
+  go('GET', (location.hash.slice(1) || '/'));
+}
+
+const persist = () => new Promise(ok => py.FS.syncfs(false, () => ok()));
+let busyT;
+function busy(on) { clearTimeout(busyT); const b = $('busy'); if (on) { b.style.width = '70%'; } else { b.style.width = '100%'; busyT = setTimeout(() => b.style.width = '0', 300); } }
+
+function call(method, path, body, ctype) {
+  const res = handle(method, path, body || null, ctype || '');
+  const [status, final, ct, data, cookie] = res.toJs();
+  res.destroy();
+  try { localStorage.setItem(COOKIE_KEY, cookie); } catch (e) {}
+  return { status, final, ct, data };
+}
+
+async function go(method, path, body, ctype) {
+  busy(true);
+  await new Promise(r => setTimeout(r, 20));
+  let out;
+  try { out = call(method, path, body, ctype); }
+  catch (e) { console.error(e); busy(false); alert('Error en la demo: ' + e.message); return; }
+  await persist();
+  busy(false);
+  if (out.ct.includes('text/html')) {
+    current = out.final;
+    history.replaceState(null, '', '#' + out.final);
+    render(new TextDecoder().decode(out.data));
+  } else {
+    const url = URL.createObjectURL(new Blob([out.data], { type: out.ct }));
+    window.open(url, '_blank');
+  }
+}
+
+function render(html) {
+  html = html.split('="/static/').join('="' + STATIC).split("url('/static/").join("url('" + STATIC).replace(/location\.href\s*=/g, '__loc.href=');
+  const d = view.contentDocument;
+  d.open(); d.write(html); d.close();
+  wire(view.contentWindow);
+}
+
+const internal = h => h && h.startsWith('/') && !h.startsWith('//');
+function wire(w) {
+  w.__loc = { set href(v) { go('GET', v); } };
+  const origFetch = w.fetch.bind(w);
+  w.fetch = async (input, init = {}) => {
+    const u = typeof input === 'string' ? input : input.url;
+    if (!internal(u)) return origFetch(input, init);
+    const out = call((init.method || 'GET').toUpperCase(), u, init.body ? new TextEncoder().encode(String(init.body)) : null, (init.headers && (init.headers['Content-Type'] || init.headers['content-type'])) || '');
+    return new Response(out.data, { status: out.status, headers: { 'Content-Type': out.ct } });
+  };
+  w.HTMLFormElement.prototype.submit = function () { sendForm(this, null); };
+  w.document.addEventListener('click', e => {
+    if (e.defaultPrevented) return;
+    const a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    const h = a.getAttribute('href');
+    if (internal(h)) { e.preventDefault(); go('GET', h); }
+    else if (/^https?:/.test(h)) { a.target = '_blank'; a.rel = 'noopener'; }
+  });
+  w.document.addEventListener('submit', e => {
+    if (e.defaultPrevented) return;
+    e.preventDefault(); sendForm(e.target, e.submitter);
+  });
+}
+
+async function sendForm(form, submitter) {
+  const w = view.contentWindow;
+  const fd = new w.FormData(form, submitter || undefined);
+  const method = (form.getAttribute('method') || 'GET').toUpperCase();
+  let action = form.getAttribute('action') || current;
+  if (!internal(action)) action = current;
+  if (method === 'GET') { go('GET', action.split('?')[0] + '?' + new URLSearchParams(fd).toString()); return; }
+  if ((form.getAttribute('enctype') || '').includes('multipart')) {
+    const req = new Request('https://demo.local/', { method: 'POST', body: fd });
+    go('POST', action, new Uint8Array(await req.arrayBuffer()), req.headers.get('content-type'));
+  } else {
+    go('POST', action, new TextEncoder().encode(new URLSearchParams(fd).toString()), 'application/x-www-form-urlencoded');
+  }
+}
+
+window.demoGo = go;
+$('reset').onclick = async () => {
+  if (!confirm('¿Volver a los datos de ejemplo? Se borra lo que hayas cambiado en esta demo.')) return;
+  try { if (py) { py.FS.unlink('/data/demo.db'); await persist(); } localStorage.removeItem(COOKIE_KEY); } catch (e) {}
+  location.hash = ''; location.reload();
+};
+
+boot().catch(e => { console.error(e); step('No se pudo cargar la demo: ' + e.message, 100); });
+}
+</script>
+</body>
+</html>
