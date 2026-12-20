@@ -1,0 +1,49 @@
+{% macro h(t,n) %}<h3 style="font-size:14px;margin:26px 0 8px;color:#151719;border-left:4px solid #ffb511;padding-left:9px">{{t}}{% if n is not none %} <span style="color:#777;font-weight:normal">({{n}})</span>{% endif %}</h3>{% endmacro %}
+{% macro table(heads,rows,empty) %}{% if rows %}<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px"><tr>{% for x in heads %}<th align="left" style="background:#151719;color:#fff;padding:7px 9px;font-size:11px">{{x}}</th>{% endfor %}</tr>{% for row in rows %}<tr>{% for c in row %}<td valign="top" style="padding:7px 9px;border-bottom:1px solid #e3e5e7;background:#fff">{{c or '—'}}</td>{% endfor %}</tr>{% endfor %}</table>{% else %}<p style="font-size:13px;color:#888;margin:0">{{empty}}</p>{% endif %}{% endmacro %}
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Informe diario</title></head>
+<body style="margin:0;padding:0;background:#f4f5f6;font-family:Arial,Helvetica,sans-serif;color:#202225">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f6"><tr><td align="center" style="padding:20px 8px">
+<table width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;background:#fff;border-radius:10px;overflow:hidden">
+<tr><td style="background:#151719;padding:22px 26px"><div style="font-size:26px;font-weight:900;color:#fff">DESIGN</div><div style="font-size:12px;color:#ffb511;margin-top:4px;letter-spacing:1px">INFORME DIARIO DE LOGÍSTICA</div></td></tr>
+<tr><td style="padding:22px 26px 28px">
+<div style="font-size:18px;font-weight:bold">{{r.fecha}}</div>
+<div style="font-size:12px;color:#777;margin-top:3px">Generado a las {{r.generado}}{% if r.desde %} · incluye lo hecho desde el informe anterior ({{r.desde}}){% endif %}</div>
+<table width="100%" cellpadding="0" cellspacing="6" style="margin:16px -6px 0"><tr>
+{% for label,n,color in [('Actividades hechas',r.done|length,'#2e9d50'),('Requerimientos finalizados',r.reqs|length,'#1976d2'),('OC retiradas',r.ocs|length,'#c9740a'),('Pendientes',r.pend_tasks|length+r.pend_reqs|length+r.todos_open|length,'#d93025')] %}<td width="25%" align="center" valign="top" style="border:1px solid #e3e5e7;border-radius:8px;padding:11px 4px"><div style="font-size:24px;font-weight:bold;color:{{color}}">{{n}}</div><div style="font-size:11px;color:#666">{{label}}</div></td>{% endfor %}
+</tr></table>
+
+{{h('Qué hizo cada persona',r.done|length)}}
+{% for person,items in r.people.items() %}<div style="font-size:13px;font-weight:bold;margin:10px 0 5px">{{person}}</div>
+{% set rows=[] %}{% for t in items %}{% set _=rows.append([t.hora,t.title ~ (' (' ~ t.note ~ ')' if t.note else ''),t.vehicle]) %}{% endfor %}{{table(['Hora','Actividad','Vehículo'],rows,'')}}
+{% else %}<p style="font-size:13px;color:#888;margin:0">No se marcaron actividades como hechas.</p>{% endfor %}
+
+{{h('Retiros: quién retiró cada cosa',r.ocs|length+r.pickups|length)}}
+{% set rows=[] %}{% for o in r.ocs %}{% set _=rows.append(['OC ' ~ o.oc_number ~ (' (parcial)' if o.estado=='Retiro Parcial' else ''),(o.proveedor or '') ~ (' · ' ~ o.oc_name if o.oc_name else ''),o.person,o.vehicle,o.hora ~ ' aprox.']) %}{% endfor %}
+{% for p in r.pickups %}{% set _=rows.append([p.origen,p.title ~ (' · ' ~ p.note if p.note else ''),p.person,p.vehicle,p.hora]) %}{% endfor %}
+{{table(['Origen','Qué','Quién retiró','Vehículo','Hora'],rows,'No se registraron retiros.')}}
+{% if r.ocs %}<p style="font-size:11px;color:#888;margin:6px 0 0">La planilla de OC no guarda la hora del retiro: se muestra la hora en que se detectó el cambio.</p>{% endif %}
+{% if r.solicitudes %}{{h('Retiros solicitados',r.solicitudes|length)}}{% set rows=[] %}{% for s in r.solicitudes %}{% set _=rows.append([s.hora,'OC ' ~ s.oc_number,s.proveedor,s.requested_by]) %}{% endfor %}{{table(['Hora','OC','Proveedor','Pedido por'],rows,'')}}{% endif %}
+
+{{h('Requerimientos finalizados',r.reqs|length)}}
+{% set rows=[] %}{% for q in r.reqs %}{% set _=rows.append([q.hora,q.type,q.origin ~ ' → ' ~ q.destination ~ (' · ' ~ q.incident if q.incident else ''),q.person,q.vehicle]) %}{% endfor %}
+{{table(['Hora','Tipo','Recorrido','Operador','Vehículo'],rows,'No se finalizaron requerimientos.')}}
+
+{{h('Pendientes anotados que se completaron',r.todos_done|length)}}
+{% set rows=[] %}{% for t in r.todos_done %}{% set _=rows.append([t.hora,t.text ~ (' → actividad de ' ~ t.task_person if t.task_person else ''),t.asked_by,t.for_whom]) %}{% endfor %}
+{{table(['Hora','Qué','Quién lo pidió','Para'],rows,'No se completaron pendientes anotados.')}}
+
+{{h('Pendientes anotados que siguen abiertos',r.todos_open|length)}}
+{% set rows=[] %}{% for t in r.todos_open %}{% set _=rows.append([t.text,t.asked_by,t.for_whom,t.due_label]) %}{% endfor %}
+{{table(['Qué','Quién lo pidió','Para','Fecha límite'],rows,'No quedan pendientes anotados.')}}
+
+{{h('Actividades y requerimientos sin terminar',r.pend_tasks|length+r.pend_reqs|length)}}
+{% set rows=[] %}{% for t in r.pend_tasks %}{% set _=rows.append(['Actividad',t.title ~ (' (' ~ t.note ~ ')' if t.note else ''),t.person,t.task_date[8:10] ~ '-' ~ t.task_date[5:7]]) %}{% endfor %}
+{% for q in r.pend_reqs %}{% set _=rows.append(['Requerimiento',q.type ~ ' · ' ~ q.origin ~ ' → ' ~ q.destination,q.person or q.status,q.need_at[8:10] ~ '-' ~ q.need_at[5:7]]) %}{% endfor %}
+{{table(['','Qué','Quién / estado','Fecha'],rows,'No quedó nada pendiente.')}}
+
+{{h('OC por retirar · ' ~ r.mes_oc,r.pend_ocs|length)}}
+{% set rows=[] %}{% for o in r.pend_ocs[:25] %}{% set _=rows.append([o.oc_number,o.proveedor,o.oc_name,o.estado_retiro or 'Sin retiro']) %}{% endfor %}
+{{table(['OC','Proveedor','Nombre','Estado'],rows,'No hay OC pendientes este mes.')}}
+{% if r.pend_ocs|length>25 %}<p style="font-size:12px;color:#777">y {{r.pend_ocs|length-25}} más.</p>{% endif %}
+<p style="font-size:11px;color:#999;margin:26px 0 0;border-top:1px solid #eee;padding-top:12px">Planilla de OC leída por última vez: {{r.oc_sync}}. Informe automático de Logística Básica.</p>
+</td></tr></table></td></tr></table></body></html>

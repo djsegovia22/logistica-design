@@ -1,0 +1,7 @@
+name = "adquisiciones-design"
+pages_build_output_dir = "./sitio"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "ENLACE"
+id = "32553cdf9acd468792c3790da15e7dbf"

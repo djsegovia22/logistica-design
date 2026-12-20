@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% block page_heading %}OPERADORES{% endblock %}
+{% block content %}
+<section class="panel operators-calendar-panel">
+  <details class="section-toggle" open>
+    <summary class="section-toggle-summary">
+      <div><h2>CALENDARIO DE TURNOS</h2><p>Disponibilidad y actividades por semana o mes.</p></div>
+      <span>Ver calendario ▾</span>
+    </summary>
+    <div class="section-toggle-panel">
+
+  <div class="calendar-toolbar">
+    <div class="calendar-nav">
+      <a class="btn outline" href="{{url_for('operators_day',view=view)}}">Hoy</a>
+      <a class="nav-arrow" href="{{url_for('operators_day',view=view,anchor=prev_anchor,operator=operator_filter,estado=estado_filter)}}">‹</a>
+      <span class="period-label">📅 {{period_label}}</span>
+      <a class="nav-arrow" href="{{url_for('operators_day',view=view,anchor=next_anchor,operator=operator_filter,estado=estado_filter)}}">›</a>
+    </div>
+    <form method="get" class="view-picker">
+      <input type="hidden" name="anchor" value="{{anchor}}">
+      <input type="hidden" name="operator" value="{{operator_filter or ''}}">
+      <input type="hidden" name="estado" value="{{estado_filter or ''}}">
+      <select name="view" onchange="this.form.submit()">
+        <option value="dia" {% if view=='dia' %}selected{% endif %}>Vista diaria</option>
+        <option value="semana" {% if view=='semana' %}selected{% endif %}>Vista semanal</option>
+        <option value="mes" {% if view=='mes' %}selected{% endif %}>Vista mensual</option>
+      </select>
+    </form>
+  </div>
+
+  <form method="get" class="calendar-filters">
+    <input type="hidden" name="view" value="{{view}}">
+    <label>Operador
+      <select name="operator" onchange="this.form.submit()">
+        <option value="">Todos los operadores</option>
+        {% for o in all_operators %}<option value="{{o.id}}" {% if operator_filter==o.id %}selected{% endif %}>{{o.name}}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Fecha
+      {% if view=='mes' %}<input type="month" name="anchor" value="{{anchor[:7]}}" onchange="this.form.submit()">
+      {% else %}<input type="date" name="anchor" value="{{anchor}}" onchange="this.form.submit()">{% endif %}
+    </label>
+    <label>Estado
+      <select name="estado" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for e in estado_options %}<option value="{{e}}" {% if estado_filter==e %}selected{% endif %}>{{e}}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="calendar-legend">
+      {% for e in estado_options %}<span class="legend-item"><i class="legend-dot {{STATUS_CLASS.get(e,'')}}"></i>{{e}}</span>{% endfor %}
+    </div>
+  </form>
+
+  <div class="roster-grid-wrap roster-compact">
+    <div class="roster-grid" style="--day-count:{{period_dates|length}}">
+      <div class="roster-row roster-head">
+        <div class="roster-operator-col">Operador</div>
+        {% for d in period_dates %}<div class="roster-day-col {{'roster-today' if d.is_today}}"><small>{{d.weekday_short}}</small><b>{{d.day_num}}</b></div>{% endfor %}
+      </div>
+      {% for o in operators %}
+      <div class="roster-row">
+        <div class="roster-operator-col">
+          <span class="avatar" style="background:{{o.avatar_color}}">{{o.avatar_letter}}</span>
+          <div>
+            <b>{{o.name}}</b>
+            <small>Turno {{o.shift_pattern}}{% if not o.shift_cycle_start %} · sin ciclo configurado{% endif %}</small>
+            <span class="mini-status"><i class="legend-dot {{o.current_status_class}}"></i>{{o.current_status}}</span>
+          </div>
+        </div>
+        {% for d in period_dates %}
+        {% set day_blocks = o.days.get(d.iso, []) %}
+        <div class="roster-day-col {{'roster-today' if d.is_today}}">
+          {% if view=='mes' %}
+            {% if day_blocks %}
+              <span class="status day-chip {{day_blocks[0].status_class}}" title="{{day_blocks|map(attribute='label')|join(', ')}}">{{day_blocks[0].status}}{% if day_blocks|length>1 %} +{{day_blocks|length-1}}{% endif %}</span>
+            {% else %}<span class="status day-chip status-available">Disponible</span>{% endif %}
+          {% else %}
+            {% if day_blocks %}{% for b in day_blocks %}
+              {% if b.link %}<a class="day-block {{b.status_class}}" href="{{b.link}}">{% if b.start %}<b>{{b.start}} - {{b.end}}</b>{% endif %}<span>{{b.label}}</span>{% if b.status!=b.label %}<small>{{b.status}}</small>{% endif %}</a>
+              {% else %}<div class="day-block {{b.status_class}}">{% if b.start %}<b>{{b.start}} - {{b.end}}</b>{% endif %}<span>{{b.label}}</span>{% if b.status!=b.label %}<small>{{b.status}}</small>{% endif %}</div>{% endif %}
+            {% endfor %}
+            {% else %}<div class="day-block status-available"><span>Disponible</span></div>{% endif %}
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="empty-state">No hay operadores para los filtros seleccionados.</div>{% endfor %}
+    </div>
+  </div>
+    </div>
+  </details>
+</section>
+
+<section class="panel operator-create-panel">
+  <details class="collapsible-toggle">
+    <summary class="collapsible-summary"><div><h2>CREAR NUEVO OPERADOR</h2><p>Crea la cuenta y el perfil de operador en un solo paso.</p></div><span class="btn">+ Crear operador</span></summary>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="action" value="create">
+    <label>Nombre completo<input name="name" required></label>
+    <label>Correo electrónico (@{{domain}})<input type="email" name="email" required></label>
+    <label>Teléfono<input name="phone"></label>
+    <label>Contraseña inicial<input name="password" value="1234" required></label>
+    <label>Licencias<input name="licenses" value="B" placeholder="B,A4,D"></label>
+    <label>Base<input name="base" value="Antofagasta Centro"></label>
+    <label>Faenas acreditadas<input name="accredited_sites" placeholder="SQM, Albemarle, Sierra Gorda"></label>
+    <label>Turno / detalle<input name="detail" placeholder="Ej.: Turno A"></label>
+    <label>Patrón de turno
+      <select name="shift_pattern" onchange="document.getElementById('shiftCustomNew').hidden=this.value!=='__custom__'">
+        {% for p in shift_patterns %}<option value="{{p}}" {% if p=='7x7' %}selected{% endif %}>{{p}}</option>{% endfor %}
+        <option value="__custom__">Personalizado…</option>
+      </select>
+    </label>
+    <input type="text" name="shift_pattern_custom" id="shiftCustomNew" placeholder="Ej.: 10x4" hidden>
+    <label>Inicio del ciclo (día de turno)<input type="date" name="shift_cycle_start"></label>
+    <div class="wide">
+      <b class="vehicle-check-label">Vehículos que puede operar</b>
+      <div class="vehicle-check-grid">
+        {% for v in all_vehicles %}<label class="vehicle-check-item"><input type="checkbox" name="vehicle_ids" value="{{v.id}}">{{v.name}} <small>({{v.type}}{% if v.license_required %} · {{v.license_required}}{% endif %})</small></label>{% endfor %}
+      </div>
+    </div>
+    <button class="wide">+ Crear operador</button>
+  </form>
+  </details>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><div><h2>LISTA DE OPERADORES</h2><p>Gestiona la información de los operadores.</p></div><a class="btn outline" href="{{url_for('users_view')}}">Ver usuarios</a></div>
+  <div class="table-wrap">
+    <table class="operators-table">
+      <thead><tr><th>Operador</th><th>Contacto</th><th>Turno</th><th>Faenas acreditadas</th><th>Vehículos habilitados</th><th>Estado actual</th><th>Semana</th><th>Acciones</th></tr></thead>
+      <tbody>
+      {% for o in operators %}
+      <tr>
+        <td><span class="avatar avatar-sm" style="background:{{o.avatar_color}}">{{o.avatar_letter}}</span>{{o.name}}</td>
+        <td><small>{{o.phone or 'Sin teléfono'}}</small><br><small>{{o.email}}</small></td>
+        <td>Turno {{o.shift_pattern}}{% if o.shift_cycle_start %}<br><small>Ciclo desde {{o.shift_cycle_start|replace('-','/')}}</small>{% else %}<br><small>Sin ciclo configurado</small>{% endif %}</td>
+        <td>{% for s in o.sites_shown %}<span class="site-chip">{{s}}</span>{% endfor %}{% if o.sites_extra %}<span class="site-chip site-chip-more">+{{o.sites_extra}}</span>{% endif %}{% if not o.sites_shown %}<small>Sin información</small>{% endif %}</td>
+        <td>{% for vn in o.vehicle_names[:2] %}<span class="site-chip">{{vn}}</span>{% endfor %}{% if o.vehicle_names|length>2 %}<span class="site-chip site-chip-more">+{{o.vehicle_names|length-2}}</span>{% endif %}{% if not o.vehicle_names %}<small>Sin vehículos asignados</small>{% endif %}</td>
+        <td><span class="mini-status"><i class="legend-dot {{o.current_status_class}}"></i>{{o.current_status}}</span><br><small>{{o.current_sub}}</small></td>
+        <td>
+          <div class="week-strip">
+            {% for d in period_dates %}
+            {% set day_blocks = o.days.get(d.iso, []) %}
+            <span class="week-dot {{day_blocks[0].status_class if day_blocks else 'status-available'}}" title="{{d.weekday_short}} {{d.day_num}}: {{day_blocks[0].status if day_blocks else 'Disponible'}}"></span>
+            {% endfor %}
+          </div>
+        </td>
+        <td class="row-actions">
+          <button type="button" class="icon-btn" title="Editar" onclick="document.getElementById('editop-{{o.id}}').showModal()">✎</button>
+          <a class="icon-btn" title="Ver actividades" href="{{url_for('operator_tasks_view',user_id=o.user_id,fecha='')}}">📝</a>
+          <dialog id="editop-{{o.id}}" class="operator-modal">
+            <div class="modal-head"><h3>Editar {{o.name}}</h3><button type="button" class="modal-close" onclick="this.closest('dialog').close()">✕</button></div>
+            <form method="post" class="edit-operator-form">
+              <input type="hidden" name="action" value="update"><input type="hidden" name="operator_id" value="{{o.id}}">
+              <input type="hidden" name="view" value="{{view}}"><input type="hidden" name="anchor" value="{{anchor}}">
+              <input type="hidden" name="operator_filter" value="{{operator_filter or ''}}"><input type="hidden" name="estado_filter" value="{{estado_filter or ''}}">
+              <label>Estado<select name="status">{% for s in ['Habilitado','Permiso administrativo','En faena','Ausente / falla de turno'] %}<option {% if o.status==s %}selected{% endif %}>{{s}}</option>{% endfor %}</select></label>
+              <label>Detalle<input name="detail" value="{{o.detail}}"></label>
+              <label>Licencias<input name="licenses" value="{{o.licenses}}"></label>
+              <label>Base<input name="base" value="{{o.base}}"></label>
+              <label>Faenas acreditadas<input name="accredited_sites" value="{{o.accredited_sites}}"></label>
+              <label>Patrón de turno
+                <select name="shift_pattern" onchange="document.getElementById('shiftCustom-{{o.id}}').hidden=this.value!=='__custom__'">
+                  {% for p in shift_patterns %}<option value="{{p}}" {% if o.shift_pattern==p %}selected{% endif %}>{{p}}</option>{% endfor %}
+                  <option value="__custom__" {% if o.shift_pattern not in shift_patterns %}selected{% endif %}>Personalizado…</option>
+                </select>
+              </label>
+              <input type="text" name="shift_pattern_custom" id="shiftCustom-{{o.id}}" placeholder="Ej.: 10x4"
+                value="{{ o.shift_pattern if o.shift_pattern not in shift_patterns else '' }}"
+                {% if o.shift_pattern in shift_patterns %}hidden{% endif %}>
+              <label>Inicio del ciclo (día de turno)<input type="date" name="shift_cycle_start" value="{{o.shift_cycle_start}}"></label>
+              <div class="wide">
+                <b class="vehicle-check-label">Vehículos que puede operar</b>
+                <div class="vehicle-check-grid">
+                  {% for v in all_vehicles %}<label class="vehicle-check-item"><input type="checkbox" name="vehicle_ids" value="{{v.id}}" {% if v.id in o.vehicle_ids %}checked{% endif %}>{{v.name}} <small>({{v.type}}{% if v.license_required %} · {{v.license_required}}{% endif %})</small></label>{% endfor %}
+                </div>
+              </div>
+              <button>Guardar</button>
+            </form>
+            <form method="post" class="edit-operator-form exception-form">
+              <input type="hidden" name="action" value="exception"><input type="hidden" name="operator_id" value="{{o.id}}">
+              <input type="hidden" name="view" value="{{view}}"><input type="hidden" name="anchor" value="{{anchor}}">
+              <input type="hidden" name="operator_filter" value="{{operator_filter or ''}}"><input type="hidden" name="estado_filter" value="{{estado_filter or ''}}">
+              <small class="exception-title">Vacaciones / Licencia / Exámenes</small>
+              <label>Tipo<select name="type">{% for t in exception_types %}<option>{{t}}</option>{% endfor %}</select></label>
+              <label>Desde<input type="date" name="start_date" required></label>
+              <label>Hasta<input type="date" name="end_date" required></label>
+              <label>Etiqueta (opcional)<input name="shift_name" placeholder="Ej.: Examen periódico"></label>
+              <button>Registrar</button>
+            </form>
+          </dialog>
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="8"><div class="empty-state">No hay operadores para los filtros seleccionados.</div></td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

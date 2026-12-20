@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block page_heading %}MIS ACTIVIDADES{% endblock %}
+{% block content %}
+<section class="panel operator-agenda-panel">
+  <div class="panel-head"><h2>ACTIVIDADES ASIGNADAS</h2></div>
+  {% for day in days %}
+  <div class="agenda-day-group">
+    <div class="agenda-day-header {{'is-today' if day.is_today}} {{'is-overdue' if day.is_overdue}}"><span>{{day.label}}</span>{% if day.is_today %}<b>HOY</b>{% endif %}{% if day.is_overdue %}<b>ATRASADO</b>{% endif %}</div>
+    <div class="agenda-tasks">
+      <div class="agenda-tasks-head">📝 Actividades del coordinador{% if day.tasks[0].vehicle_name %} · {{day.tasks[0].vehicle_name}}{% endif %}</div>
+      {% for t in day.tasks %}
+      <form method="post" action="{{url_for('toggle_operator_task',task_id=t.id)}}" class="agenda-task-row {{'is-done' if t.status=='Hecha'}}">
+        <input type="hidden" name="next" value="{{request.full_path}}">
+        <button type="submit" class="task-check" title="{{'Marcar como pendiente' if t.status=='Hecha' else 'Marcar como hecha'}}">{{'✓' if t.status=='Hecha' else ''}}</button>
+        <span class="task-time">{{t.start_label}}–{{t.end_label}}</span>
+        <span class="task-title">{{t.title}}{% if t.note %} <em>({{t.note}})</em>{% endif %}</span>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state">No tienes actividades asignadas por ahora.</div>
+  {% endfor %}
+</section>
+{% endblock %}

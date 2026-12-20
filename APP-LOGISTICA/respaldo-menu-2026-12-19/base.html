@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DESIGN · Logística Básica</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="{{url_for('static',filename='style.css')}}">{% block extra_head %}{% endblock %}</head><body class="{{'login-page' if not current_user else ''}}">
+{% if current_user %}
+<header class="topnav">
+  <div class="topnav-inner">
+    <a class="topnav-brand" href="{{url_for('dashboard')}}">DESIGN</a>
+    <button type="button" class="topnav-toggle" aria-label="Abrir menú" onclick="document.querySelector('.topnav-links').classList.toggle('open')">☰</button>
+    <nav class="topnav-links">
+    {% if current_user.role=='Administrador' %}
+      <a class="{{'active' if request.endpoint=='dashboard'}}" href="{{url_for('dashboard')}}">🏠 Dashboard</a>
+      <a class="{{'active' if request.endpoint=='operator_tasks_view'}}" href="{{url_for('operator_tasks_view')}}">📝 Actividades</a>
+      <a class="{{'active' if request.endpoint=='calendar_view'}}" href="{{url_for('calendar_view')}}">📅 Calendario</a>
+      <a class="{{'active' if request.endpoint=='operators_day'}}" href="{{url_for('operators_day')}}">👷 Operadores</a>
+      <a class="{{'active' if request.endpoint=='vehicles_view'}}" href="{{url_for('vehicles_view')}}">🚚 Vehículos</a>
+      <a class="{{'active' if request.endpoint in ('users_view','edit_user')}}" href="{{url_for('users_view')}}">👥 Usuarios</a>
+    {% endif %}
+    {% if current_user.role!='Administrador' or current_user.can_receive_tasks %}
+      <a class="{{'active' if request.endpoint=='my_tasks_view'}}" href="{{url_for('my_tasks_view')}}">✅ Mis actividades</a>
+    {% endif %}
+    </nav>
+    <div class="topnav-right">
+      <details class="nav-dropdown nav-user" name="navdrop">
+        <summary><span class="avatar avatar-sm" style="background:#202225">{{current_user.name[:1]|upper}}</span><span class="nav-user-name">{{current_user.name}}</span></summary>
+        <div class="nav-dropdown-menu nav-user-menu">
+          <div class="nav-user-email">{{current_user.email}}</div>
+          <a class="nav-logout" href="{{url_for('logout')}}">🚪 Salir</a>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+<main class="topnav-main"><div class="content">
+  <h1 class="page-title">{% block page_heading %}DASHBOARD{% endblock %}</h1>
+  {% with msgs=get_flashed_messages(with_categories=true) %}{% for cat,msg in msgs %}<div class="flash {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}
+  {% block content %}{% endblock %}
+</div></main>
+{% else %}{% block login_content %}{% endblock %}{% endif %}</body></html>

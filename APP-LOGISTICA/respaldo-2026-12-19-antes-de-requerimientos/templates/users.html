@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+{% block page_heading %}USUARIOS{% endblock %}
+{% block content %}
+<section class="panel user-create-panel">
+  <details class="collapsible-toggle">
+    <summary class="collapsible-summary"><div><h2>CREAR NUEVO USUARIO</h2><p>Acceso exclusivo del administrador.</p></div><span class="btn">+ Crear usuario</span></summary>
+  <form method="post" class="form-grid user-create-form" id="userCreateForm">
+    <label>Nombre completo<input name="name" required></label>
+    <label>Correo electrónico<input type="email" name="email" required></label>
+    <label>Teléfono<input name="phone"></label>
+    <label>Contraseña inicial<input name="password" value="1234" required></label>
+    <label>Tipo de usuario<select name="role">{% for role in USER_ROLES if role != "Operador" %}<option value="{{ role }}">{{ role }}</option>{% endfor %}</select></label>
+    <p class="form-hint wide">¿Necesitas crear un operador? Se hace desde <a href="{{url_for('operators_day')}}">la página de Operadores</a>, no aquí.</p>
+    <button class="wide">+ Crear usuario</button>
+  </form>
+  </details>
+</section>
+<section class="panel"><div class="panel-head"><div><h2>USUARIOS REGISTRADOS</h2></div>
+  <input type="search" class="users-search" placeholder="Buscar por nombre o correo…" oninput="filterUsers(this.value)"></div>
+<div class="users-groups">
+{% for g in user_groups %}
+<section class="requirement-group users-group">
+  <details class="requirement-group-toggle">
+  <summary class="requirement-group-head"><h3>{{g.icon}} {{g.label|upper}}</h3><div class="requirement-group-head-right"><span class="requirement-group-count">{{g.rows|length}}</span><span class="requirement-group-chevron">▾</span></div></summary>
+  <div class="table-wrap"><table><thead><tr><th>NOMBRE</th><th>CORREO</th><th>TELÉFONO</th><th>{{'INFORMACIÓN OPERADOR' if g.key in ('Operador','Chofer') else 'ACTIVIDADES'}}</th><th>ACCIONES</th></tr></thead><tbody>
+  {% for u in g.rows %}<tr class="user-row" data-search="{{(u.name ~ ' ' ~ u.email)|lower}}"><td><b>{{u.name}}</b>{% if u.can_receive_tasks %} <span class="collab-badge">Colaborador</span>{% endif %}</td><td>{{u.email}}</td><td>{{u.phone or '—'}}</td>
+    <td>{% if u.role=='Operador' %}{{u.operator_status}} · Licencias {{u.licenses}} · {{u.base}}<br><small>{{u.operator_detail or u.accredited_sites or 'Sin detalle registrado'}}</small>{% elif u.can_receive_tasks %}Puede recibir actividades{% else %}—{% endif %}</td>
+    <td><div class="row-actions"><a class="btn outline" href="{{url_for('edit_user',user_id=u.id)}}">Editar</a><form method="post" action="{{url_for('delete_user',user_id=u.id)}}" onsubmit="return confirm('¿Eliminar este usuario? Esta acción no se puede deshacer.')"><button class="danger">Eliminar</button></form></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  </details>
+</section>
+{% endfor %}
+</div>
+</section>
+<script>
+function filterUsers(q){
+  q=(q||'').trim().toLowerCase();
+  document.querySelectorAll('.users-group').forEach(function(g){
+    var shown=0;
+    g.querySelectorAll('.user-row').forEach(function(r){ var ok=!q||r.dataset.search.indexOf(q)>=0; r.style.display=ok?'':'none'; if(ok) shown++; });
+    g.style.display=shown?'':'none';
+    var d=g.querySelector('details'); if(q&&shown) d.open=true;
+  });
+}
+</script>
+{% endblock %}

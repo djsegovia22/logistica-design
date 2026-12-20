@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block page_heading %}{{'AGENDA OPERADORES' if people is not none else 'MIS ACTIVIDADES'}}{% endblock %}
+{% block content %}
+<section class="panel operator-agenda-panel">
+  <div class="panel-head"><h2>{{'AGENDA DE '+selected.name|upper if selected else 'ACTIVIDADES ASIGNADAS' if people is none else 'AGENDA POR PERSONA'}}</h2></div>
+  {% if people is not none %}
+  <form method="get" class="operator-picker">
+    <label>Seleccione una persona
+      <select name="user_id" onchange="this.form.submit()">
+        <option value="">— Elegir —</option>
+        {% for o in people %}<option value="{{o.id}}" {% if selected and selected.id==o.id %}selected{% endif %}>{{o.name}}{% if o.is_collaborator %} (colaborador){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+  </form>
+  {% if not selected %}<div class="empty-state">Elige una persona para ver su agenda.</div>{% endif %}
+  {% endif %}
+  {% if people is none or selected %}
+  {% if not days %}<div class="empty-state">No hay actividades asignadas.</div>{% endif %}
+  {% for day in days %}
+  <div class="agenda-day-group">
+    <div class="agenda-day-header {{'is-today' if day.is_today}} {{'is-overdue' if day.is_overdue}}"><span>{{day.label}}</span>{% if day.is_today %}<b>HOY</b>{% endif %}{% if day.is_overdue %}<b>ATRASADO</b>{% endif %}</div>
+    {% if day.tasks %}
+    <div class="agenda-tasks">
+      <div class="agenda-tasks-head">📝 Actividades del coordinador{% if day.tasks[0].vehicle_name %} · {{day.tasks[0].vehicle_name}}{% endif %}
+        {% if people is not none %}<a href="{{url_for('operator_tasks_view',user_id=selected.id,fecha=day.date)}}">Editar</a>{% endif %}</div>
+      {% for t in day.tasks %}
+      <form method="post" action="{{url_for('toggle_operator_task',task_id=t.id)}}" class="agenda-task-row {{'is-done' if t.status=='Hecha'}}">
+        <input type="hidden" name="next" value="{{request.full_path}}">
+        <button type="submit" class="task-check" title="{{'Marcar como pendiente' if t.status=='Hecha' else 'Marcar como hecha'}}">{{'✓' if t.status=='Hecha' else ''}}</button>
+        <span class="task-time">{{t.start_label}}–{{t.end_label}}</span>
+        <span class="task-title">{{t.title}}{% if t.note %} <em>({{t.note}})</em>{% endif %}</span>
+      </form>
+      {% with sup=t.supplier %}{% include '_supplier_line.html' %}{% endwith %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="timeline">
+    {% for r in day.rows %}
+    <article class="timeline-item">
+      <div class="timeline-time"><b>{{r.assigned_start[11:16]}}</b><span>{{r.assigned_end[11:16]}}</span></div>
+      <div class="timeline-card operator-job-card {{'overdue-card' if day.is_overdue}}">
+        <div>
+          <h3>{{r.type}}</h3>
+          <p><b>Origen:</b> {{r.origin}}</p>
+          <p><b>Destino:</b> {{r.destination}}</p>{% if r.destination_address %}<p><b>Dirección:</b> {{r.destination_address}}</p>{% endif %}
+          <a class="maps-button" href="{{r.destination_maps_url or ('https://www.google.com/maps/dir/?api=1&origin=' ~ (r.origin|urlencode) ~ '&destination=' ~ (r.destination|urlencode) ~ '&travelmode=driving')}}" target="_blank" rel="noopener">📍 Abrir ruta en Google Maps</a>
+          {% if r.controller_note %}<p class="controller-note"><b>Observación del administrador:</b> {{r.controller_note}}</p>{% endif %}
+          {% if r.document_name %}<a class="maps-button doc-button" href="{{url_for('view_document',req_id=r.id)}}" target="_blank" rel="noopener">📎 Ver documento adjunto</a>{% endif %}
+        </div>
+        <div><p><b>Vehículo:</b> {{r.vehicle_name or 'Sin vehículo informado'}}</p><p><b>Solicitante:</b> {{r.requester}}</p><p><b>Prioridad:</b> <span class="priority-chip p{{ r.priority }}">{{ PRIORITY_LABEL.get(r.priority,r.priority) }}</span></p></div>
+        <div class="agenda-actions">
+          <span class="status {{'status-assigned' if r.status=='Asignado' else 'status-running'}}">{{r.status}}</span>
+          {% if r.requester_phone %}<a class="contact-button" href="https://wa.me/{{r.requester_phone|replace('+','')}}?text={{ ('Hola ' ~ r.requester ~ ', te contacto por tu solicitud de ' ~ r.type) | urlencode }}" target="_blank" rel="noopener">💬 Contactar solicitante</a>{% endif %}
+          {% if r.status=='Asignado' %}
+          <form method="post" action="{{url_for('start_job',req_id=r.id)}}"><input type="hidden" name="next" value="{{request.full_path}}"><button class="start-job-button">INICIAR ACTIVIDAD</button></form>
+          {% else %}
+          <form class="finish-form" method="post" action="{{url_for('conclude',req_id=r.id)}}"><input type="hidden" name="next" value="{{request.full_path}}">
+            <input name="incident" placeholder="Incidencia u observación (opcional)">
+            <button class="finish-job-button">FINALIZAR ACTIVIDAD</button>
+          </form>
+          {% endif %}
+          {% if people is not none %}
+          <form method="post" action="{{url_for('revert_to_pending')}}" onsubmit="return confirm('¿Devolver este requerimiento a Pendiente? Se quitará el operador y vehículo asignado.')">
+            <input type="hidden" name="req_id" value="{{r.id}}">
+            <input type="hidden" name="next" value="{{request.full_path}}">
+            <button type="submit" class="revert-button">↩ Devolver a pendientes</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informes de taller DESMAQ</title>
+<meta name="claude:search" content="App para celular donde los mecánicos de un taller registran en pocos toques cada trabajo: tipo de equipo (camioneta, camión tracto, alzahombre, retroexcavadora), patente, fotos de antes, durante y después, y el informe técnico, con dictado por voz y redacción automática del informe. Guarda un historial compartido de órdenes de trabajo que se puede buscar, editar y descargar en PDF. Estilo taller: gris grafito con amarillo de seguridad.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121416);--card:light-dark(#f2f2ef,#1d2124);--line:light-dark(#d9d9d4,#2f3439);--ink:light-dark(#16181a,#eceae4);--mute:light-dark(#5b6066,#a2a7ad);--band:#1d2124;--yel:#ffc21a;--red:#d93a1f;--ok:#2f8a4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{background:var(--band);color:#f4f2ea;padding:14px 16px 0;position:sticky;top:0;z-index:5}
+.top{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.logo{background:var(--yel);color:#16181a;font:700 20px/1 "Barlow Condensed";padding:6px 8px;border-radius:4px}
+header h1{font-size:26px;font-weight:700}
+.tabs{max-width:760px;margin:10px auto 0;display:flex;gap:4px}
+.tabs button{flex:1;background:none;border:0;border-bottom:4px solid transparent;padding:10px 8px;color:#c7c9cc;font-weight:600;min-height:48px}
+.tabs button[aria-selected=true]{color:#fff;border-color:var(--yel)}
+.badge{display:inline-block;background:#3a4046;border-radius:10px;padding:0 8px;font-size:13px;margin-left:4px}
+main{max-width:760px;margin:0 auto;padding:16px 16px 120px}
+@media(min-width:1000px){.top,.tabs{max-width:1160px}#v-nuevo{max-width:1160px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;align-items:start}#v-nuevo>section:nth-child(3){grid-row:span 2}.savebar div{max-width:1160px}#v-lista .list{grid-template-columns:repeat(2,minmax(0,1fr))}#v-lista{max-width:1160px}}
+section.card{background:var(--card);border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:22px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.n{background:var(--ink);color:var(--bg);width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:16px;flex:none}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 4px}
+input[type=text],input[type=search],textarea,select{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-height:48px}
+textarea{min-height:96px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.eq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:420px){.eq{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.eq button{background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 6px;display:grid;justify-items:center;gap:4px;font-weight:600;font-size:15px;min-height:88px}
+.eq svg{width:64px;height:36px}
+.eq button[aria-pressed=true]{border-color:var(--yel);background:light-dark(#fff6d6,#3a3215)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:8px 14px;min-height:44px;font-size:15px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.quick{margin-top:8px}.quick button{font-size:14px;padding:6px 12px;min-height:40px}
+.fld{position:relative}
+.mic{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;background:var(--band);color:#fff;display:none;place-items:center}
+.has-dict .mic{display:grid}
+.has-dict .fld textarea{padding-right:60px}
+.mic.on{background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(217,58,31,.25)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.partial{font-size:14px;color:var(--mute);min-height:1.4em;font-style:italic}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;border:0;background:var(--bg);padding:10px;min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--yel);color:#16181a}
+.shoot{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.big{background:var(--yel);color:#16181a;border:0;border-radius:10px;padding:14px;font-weight:700;font-size:18px;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px}
+.ghost{background:var(--bg);border:2px solid var(--ink);border-radius:10px;padding:12px;font-weight:600;min-height:48px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:12px}
+.th{position:relative;border-radius:8px;overflow:hidden;background:var(--line);aspect-ratio:1}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .tag{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.7);color:#fff;font-size:13px;border:0;border-radius:4px;padding:2px 6px;min-height:28px}
+.th .x{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:18px;line-height:1}
+.th.up{display:grid;place-items:center;font-size:13px;color:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.warn{background:light-dark(#fde8e3,#3b1d17);border-radius:8px;padding:10px 12px;font-size:15px;margin-top:10px}
+.ai{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ai .ghost{border-color:var(--yel)}
+#informe{min-height:240px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--band);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:6}
+.savebar div{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.savebar .ghost{background:transparent;color:#fff;border-color:#5b6066}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:24px;font-weight:600;z-index:20;max-width:90vw;text-align:center}
+[hidden]{display:none!important}
+.tools{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
+.list{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;background:var(--card);border-radius:10px;padding:10px;border:0;text-align:left;width:100%}
+.it .ph{width:84px;height:84px;border-radius:8px;background:var(--line);object-fit:cover;display:grid;place-items:center;color:var(--mute)}
+.it .ph svg{width:56px}
+.it h3{font-size:20px}
+.it p{margin:2px 0;font-size:14px;color:var(--mute)}
+.st{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:1px 8px;color:#fff;background:var(--ok)}
+.st.p{background:#b9770e}.st.r{background:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10;display:flex;justify-content:center;align-items:flex-end}
+.sheet>div{background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:14px 14px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:30px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:12px 0}
+dt{color:var(--mute);font-size:15px}dd{margin:0;font-weight:600}
+.pre{white-space:pre-wrap;background:var(--card);border-radius:8px;padding:12px;font-size:15px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.gal figure{margin:0}.gal img{width:100%;border-radius:8px;display:block;aspect-ratio:4/3;object-fit:cover}
+.gal figcaption{font-size:13px;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><span class="logo">DQ</span><h1>Informes de taller</h1></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t-nuevo" aria-selected="true">Nuevo informe</button>
+    <button role="tab" id="t-lista" aria-selected="false">Historial <span class="badge" id="cnt">0</span></button>
+  </div>
+</header>
+
+<p id="localNote" hidden style="margin:0;background:#ffc21a;color:#16181a;text-align:center;font-size:14px;padding:6px 12px">Vista local de prueba: los informes y fotos se guardan solo en este navegador. El dictado y la IA funcionan en la versión de Claude.</p>
+<main id="v-nuevo">
+  <section class="card">
+    <h2><span class="n">1</span>Equipo</h2>
+    <div class="eq" id="eq"></div>
+    <div id="otroBox" hidden><label for="equipoOtro">¿Qué equipo es?</label><input type="text" id="equipoOtro" placeholder="Ej: grúa horquilla, excavadora, rodillo"></div>
+    <div class="row">
+      <div><label for="patente">Patente o N° interno</label><input type="text" id="patente" autocapitalize="characters" placeholder="Ej: KJTR-45"></div>
+      <div><label for="marca">Marca y modelo</label><input type="text" id="marca" placeholder="Ej: Volvo FH 460"></div>
+      <div><label for="km">Km u horómetro</label><input type="text" id="km" inputmode="decimal" placeholder="Ej: 152.300 km"></div>
+    </div>
+    <label>Tipo de trabajo</label>
+    <div class="chips" id="trabajo"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>Fotos</h2>
+    <div class="seg" id="etapa"></div>
+    <div class="shoot">
+      <button class="big" id="bCam"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="4"/></svg>Tomar foto</button>
+      <button class="ghost" id="bGal">Galería</button>
+    </div>
+    <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fGal" accept="image/*" multiple hidden>
+    <div class="thumbs" id="thumbs"></div>
+    <p class="hint">Elige la etapa (antes, durante, después) y toma la foto: queda marcada sola. Puedes ir sacando fotos mientras trabajas; el borrador se guarda en este teléfono.</p>
+    <div class="warn" id="noAssets" hidden>No tienes permiso para subir fotos en esta página. Pide al dueño que te invite como colaborador.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">3</span>Falla y trabajo</h2>
+    <p class="hint" id="ckTitle" style="margin-top:0"></p>
+    <label for="falla">Falla reportada</label>
+    <div class="chips quick" id="ckFalla" style="margin-bottom:8px"></div>
+    <div class="fld"><textarea id="falla" placeholder="Ej: no arranca, pierde aceite hidráulico por el brazo"></textarea><button class="mic" data-mic="falla" aria-label="Dictar falla"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <label for="realizado">Trabajo realizado</label>
+    <div class="chips quick" id="rapidos" style="margin-bottom:8px"></div>
+    <div class="fld"><textarea id="realizado" placeholder="Toca un trabajo frecuente o dicta lo que hiciste"></textarea><button class="mic" data-mic="realizado" aria-label="Dictar trabajo realizado"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+
+    <label for="repuestos">Repuestos e insumos</label>
+    <div class="fld"><textarea id="repuestos" style="min-height:72px" placeholder="Ej: 2 filtros de aceite, 20 L aceite 15W40"></textarea><button class="mic" data-mic="repuestos" aria-label="Dictar repuestos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <p class="partial" id="partial"></p>
+    <label>Estado del equipo</label>
+    <div class="chips" id="estado"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">4</span>Informe técnico</h2>
+    <div class="ai"><button class="ghost" id="bAi" hidden>Redactar informe con IA</button><span class="hint" id="aiMsg"></span></div>
+    <div class="fld"><textarea id="informe" placeholder="Toca el micrófono y cuenta lo que hiciste con tus palabras. Luego Redactar lo ordena en un informe formal con todo lo marcado arriba."></textarea><button class="mic" data-mic="informe" aria-label="Dictar informe"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+    <label for="mecanico">Mecánico responsable</label>
+    <input type="text" id="mecanico" autocomplete="name" placeholder="Tu nombre (se recuerda)">
+  </section>
+  <p class="hint" id="editInfo" hidden></p>
+</main>
+
+<main id="v-lista" hidden>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Buscar patente, equipo, mecánico o falla">
+    <div class="chips" id="fEstado"></div>
+  </div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty">Cargando informes…</div>
+</main>
+
+<div class="savebar" id="savebar"><div>
+  <button class="ghost" id="bNew">Limpiar</button>
+  <button class="big" id="bSave">Guardar informe</button>
+</div></div>
+
+<div class="sheet" id="sheet" hidden><div id="sheetIn"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W='<svg viewBox="0 0 64 36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round">';
+const EQ=[
+ {k:'Camioneta',s:W+'<path d="M4 26v-8l8-2 6-7h16l5 7h20v10H4z"/><path d="M20 16h14"/><circle cx="16" cy="27" r="5" fill="var(--bg)"/><circle cx="49" cy="27" r="5" fill="var(--bg)"/></svg>'},
+ {k:'Camión tracto',s:W+'<path d="M4 27V9h14l7 9v9"/><path d="M8 13h8v5H8z"/><path d="M25 23h35"/><path d="M42 19h12v4H42z"/><circle cx="13" cy="28" r="5" fill="var(--bg)"/><circle cx="42" cy="28" r="5" fill="var(--bg)"/><circle cx="54" cy="28" r="5" fill="var(--bg)"/></svg>'},
+ {k:'Camión alzahombre',s:W+'<path d="M3 28V14h11l5 6v8"/><path d="M19 23h40v5H19"/><path d="M30 21L50 6"/><path d="M48 2h10v7H48z"/><circle cx="11" cy="29" r="4" fill="var(--bg)"/><circle cx="48" cy="29" r="4" fill="var(--bg)"/></svg>'},
+ {k:'Retroexcavadora',s:W+'<path d="M16 24V8h12l3 8h10v8z"/><path d="M41 18l10-10 8 6-3 8"/><path d="M56 22l4 5-6 1"/><path d="M16 20L6 20 3 27h10"/><circle cx="22" cy="28" r="5" fill="var(--bg)"/><circle cx="40" cy="29" r="4" fill="var(--bg)"/></svg>'},
+ {k:'Maquinaria pesada',s:W+'<path d="M6 30h34"/><rect x="6" y="24" width="34" height="7" rx="3.5"/><path d="M10 24v-9h16v9"/><path d="M14 15V9h8v6"/><path d="M26 18l14-12 12 8"/><path d="M52 14l4 8h-8"/></svg>'},
+ {k:'Otro',s:W+'<circle cx="32" cy="18" r="7"/><path d="M32 4v6M32 26v6M18 18h6M40 18h6M22 8l4 4M38 24l4 4M22 28l4-4M38 12l4-4"/></svg>'}
+];
+const TRAB=['Correctivo','Preventivo','Diagnóstico','Emergencia en terreno'];
+const EST=['Terminado','En proceso','Espera de repuesto'];
+const ETAPAS=['Antes','Durante','Después'];
+const CK={
+ 'Camioneta':{f:['No arranca','Ruido en frenos','Pierde aceite','Luz de motor encendida','Falla eléctrica','Suspensión con ruido','Neumático dañado','Recalienta'],t:['Cambio de aceite y filtros','Cambio de pastillas de freno','Cambio de batería','Revisión sistema eléctrico','Cambio de neumático','Revisión suspensión','Revisión refrigeración','Escaneo de fallas']},
+ 'Camión tracto':{f:['Fuga de aire en frenos','Baja presión de aire','Falla quinta rueda','Pierde aceite motor','Luces del carro','Neumático dañado','Falla de arranque','Recalienta'],t:['Regulación de frenos','Cambio de balatas','Reparación fuga de aire','Engrase quinta rueda','Cambio de aceite y filtros','Cambio filtro de combustible','Revisión luces y conexión carro','Cambio de neumático']},
+ 'Camión alzahombre':{f:['Fuga hidráulica en pluma','Pluma no responde','Canastillo no nivela','Estabilizador no baja','Falla toma de fuerza','Ruido en bomba hidráulica','Falla de controles','Falla eléctrica'],t:['Cambio de mangueras hidráulicas','Reparación cilindro hidráulico','Revisión nivelación canastillo','Reparación estabilizadores','Revisión toma de fuerza','Engrase de pluma','Revisión de controles','Prueba de funcionamiento en altura']},
+ 'Retroexcavadora':{f:['Fuga hidráulica','Juego en pasadores','Brazo sin fuerza','Diente de balde quebrado','Falla de transmisión','Recalienta','No arranca','Neumático dañado'],t:['Cambio de pasadores y bujes','Cambio de mangueras hidráulicas','Cambio de dientes de balde','Reparación cilindro hidráulico','Cambio filtro hidráulico','Engrase general','Cambio de aceite y filtros','Revisión de transmisión']},
+ 'Maquinaria pesada':{f:['Fuga hidráulica','Tren de rodado gastado','Pierde potencia','Recalienta','Falla eléctrica','No arranca'],t:['Revisión tren de rodado','Cambio de mangueras hidráulicas','Engrase general','Cambio de aceite y filtros','Revisión sistema eléctrico','Reparación cilindro hidráulico']},
+ 'Otro':{f:['No arranca','Fuga de aceite','Fuga hidráulica','Falla eléctrica','Ruido anormal','Recalienta'],t:['Cambio de aceite y filtros','Engrase general','Revisión sistema eléctrico','Cambio de mangueras','Ajuste general','Prueba de funcionamiento']}
+};
+const FIELDS=['equipoOtro','patente','marca','km','falla','realizado','repuestos','informe','mecanico'];
+const KEY='desmaq-borrador-v1';
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const blank=()=>({id:null,creado:null,equipo:'',equipoOtro:'',patente:'',marca:'',km:'',trabajo:'Correctivo',falla:'',realizado:'',repuestos:'',estado:'Terminado',informe:'',fotos:[],mecanico:ls.get('desmaq-mecanico')||''});
+let S=blank(),tab='nuevo',etapa='Antes',rows=[],fEst='Todos',uploading=0,saving=false;
+let db=null,assets=null,dict=null,sample=null,downloads=null,micT=null;
+const LOCAL=!window.claude?.use;
+/* Modo local (archivo abierto en el computador): guarda en este navegador para poder probar */
+const LDB='desmaq-local-informes';
+const lread=()=>{try{return JSON.parse(localStorage.getItem(LDB)||'{}')}catch(e){return {}}};
+const lsubs=[];
+const localDb={doc:path=>({set:async d=>{const all=lread();all[path.split('/')[1]]=d;try{localStorage.setItem(LDB,JSON.stringify(all))}catch(e){throw new Error('lleno')}lsubs.forEach(f=>f())}}),
+ collection:()=>{const q={orderBy:()=>q,limit:()=>q,onSnapshot:cb=>{const f=()=>{const all=lread();cb({docs:Object.keys(all).sort((a,b)=>(all[b].creado||0)-(all[a].creado||0)).map(id=>({id,data:()=>all[id]}))})};lsubs.push(f);setTimeout(f,0)}};return q}};
+const localAssets={upload:async b=>{const sm=await shrink(b,1000);const url=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(sm)});return {id:'local-'+Date.now()+Math.random().toString(36).slice(2,6),url}}};
+const localDl={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return {status:'saved'}}};
+const use=n=>LOCAL?Promise.resolve({db:localDb,assets:localAssets,downloads:localDl}[n]||null):window.claude.use(n).catch(()=>null);
+
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)}
+function persist(){ls.set(KEY,JSON.stringify(S));if(S.mecanico)ls.set('desmaq-mecanico',S.mecanico)}
+const eqName=r=>r.equipo==='Otro'?(r.equipoOtro||'Otro equipo'):r.equipo;
+const eqIcon=k=>(EQ.find(e=>e.k===k)||EQ[5]).s;
+const fdate=t=>t?new Date(t).toLocaleString('es-CL',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const stCls=s=>s==='En proceso'?'st p':s==='Espera de repuesto'?'st r':'st';
+const pic=f=>f.url||'/_blob/'+encodeURIComponent(f.id);
+
+function chips(el,list,val,attr){el.innerHTML=list.map(v=>`<button type="button" data-${attr}="${esc(v)}" aria-pressed="${v===val}">${esc(v)}</button>`).join('')}
+function renderForm(){
+  $('#eq').innerHTML=EQ.map(e=>`<button type="button" data-eq="${esc(e.k)}" aria-pressed="${S.equipo===e.k}">${e.s}<span>${esc(e.k)}</span></button>`).join('');
+  $('#otroBox').hidden=S.equipo!=='Otro';
+  chips($('#trabajo'),TRAB,S.trabajo,'tr');
+  chips($('#estado'),EST,S.estado,'es');
+  chips($('#etapa'),ETAPAS,etapa,'et');
+  $('#etapa').className='seg';
+  renderCk();
+  FIELDS.forEach(f=>{const e=$('#'+f);if(e.value!==S[f])e.value=S[f]||''});
+  renderThumbs();
+  const ei=$('#editInfo');ei.hidden=!S.id;ei.textContent=S.id?`Editando ${S.id}. Al guardar se actualiza ese informe.`:'';
+  $('#bSave').textContent=S.id?'Guardar cambios':'Guardar informe';
+}
+const hasLine=(f,v)=>(S[f]||'').split('\n').includes('- '+v);
+function renderCk(){
+  const c=CK[S.equipo]||CK['Otro'];
+  const h=(f,l)=>l.map(v=>`<button type="button" data-ck="${f}" data-v="${esc(v)}" aria-pressed="${hasLine(f,v)}">${hasLine(f,v)?'✓ ':'+ '}${esc(v)}</button>`).join('');
+  $('#ckFalla').innerHTML=h('falla',c.f);$('#rapidos').innerHTML=h('realizado',c.t);
+  $('#ckTitle').textContent=S.equipo?'Toques rápidos para '+eqName(S).toLowerCase():'Elige el equipo para ver sus fallas y tareas típicas';
+}
+function renderThumbs(){
+  $('#thumbs').innerHTML=S.fotos.map((f,i)=>`<div class="th"><img src="${esc(pic(f))}" alt="Foto ${i+1}"><button type="button" class="tag" data-tag="${i}">${esc(f.etapa)}</button><button type="button" class="x" data-del="${i}" aria-label="Quitar foto">×</button></div>`).join('')+(uploading?`<div class="th up">Subiendo ${uploading}…</div>`:'');
+}
+function show(t){
+  tab=t;$('#t-nuevo').setAttribute('aria-selected',t==='nuevo');$('#t-lista').setAttribute('aria-selected',t==='lista');
+  $('#v-nuevo').hidden=t!=='nuevo';$('#v-lista').hidden=t!=='lista';$('#savebar').hidden=t!=='nuevo';
+  if(t==='lista')renderList();scrollTo(0,0);
+}
+
+/* ---------- formulario ---------- */
+FIELDS.forEach(f=>$('#'+f).addEventListener('input',e=>{S[f]=e.target.value;persist()}));
+$('#v-nuevo').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.eq){S.equipo=d.eq;persist();renderForm();if(d.eq==='Otro')$('#equipoOtro').focus()}
+  else if(d.tr){S.trabajo=d.tr;persist();chips($('#trabajo'),TRAB,S.trabajo,'tr')}
+  else if(d.es){S.estado=d.es;persist();chips($('#estado'),EST,S.estado,'es')}
+  else if(d.et){etapa=d.et;chips($('#etapa'),ETAPAS,etapa,'et')}
+  else if(d.ck){const f=d.ck,v=d.v;let L=(S[f]||'').split('\n').filter(x=>x.trim());L=hasLine(f,v)?L.filter(x=>x!=='- '+v):[...L,'- '+v];S[f]=L.join('\n');$('#'+f).value=S[f];persist();renderCk()}
+  else if(d.tag){const f=S.fotos[+d.tag];f.etapa=ETAPAS[(ETAPAS.indexOf(f.etapa)+1)%3];persist();renderThumbs()}
+  else if(d.del){S.fotos.splice(+d.del,1);persist();renderThumbs()}
+  else if(d.mic)micClick(b,d.mic);
+});
+$('#bCam').addEventListener('click',()=>$('#fCam').click());
+$('#bGal').addEventListener('click',()=>$('#fGal').click());
+['#fCam','#fGal'].forEach(s=>$(s).addEventListener('change',e=>{addPhotos([...e.target.files]);e.target.value=''}));
+
+function shrink(file,max=1600){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const r=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('foto')),'image/jpeg',.82)};im.onerror=()=>{URL.revokeObjectURL(u);ko(new Error('foto'))};im.src=u})}
+async function addPhotos(files){
+  if(!files.length)return;
+  const a=assets||await assetsP;
+  if(!a){$('#noAssets').hidden=false;return}
+  const et=etapa;uploading+=files.length;renderThumbs();
+  for(const f of files){
+    try{const b=await shrink(f);const r=await a.upload(b);S.fotos.push(LOCAL?{id:r.id,url:r.url,etapa:et}:{id:r.id,etapa:et});persist()}
+    catch(err){toast('No se pudo subir una foto. Intenta de nuevo.')}
+    uploading--;renderThumbs();
+  }
+}
+
+/* ---------- dictado ---------- */
+function micClick(b,field){
+  if(!dict)return;
+  if(micT===field){dict.stop().catch(()=>{});return}
+  if(micT)dict.stop().catch(()=>{});
+  micT=field;document.querySelectorAll('.mic').forEach(m=>m.classList.toggle('on',m===b));
+  dict.start().catch(err=>{micT=null;document.querySelectorAll('.mic').forEach(m=>m.classList.remove('on'));if(err?.code==='not_granted'){document.body.classList.remove('has-dict');dict=null}});
+}
+function setupDict(d){
+  dict=d;document.body.classList.add('has-dict');
+  d.onPartial(({text})=>{$('#partial').textContent=text});
+  d.onFinal(({text})=>{if(!micT||!text)return;const t=text.trim();S[micT]=(S[micT]&&!/\s$/.test(S[micT])?S[micT]+' ':S[micT]||'')+t;$('#'+micT).value=S[micT];$('#partial').textContent='';persist()});
+  d.onState(({state})=>{if(state!=='listening'){micT=null;$('#partial').textContent='';document.querySelectorAll('.mic').forEach(m=>m.classList.remove('on'))}});
+}
+
+/* ---------- IA ---------- */
+$('#bAi').addEventListener('click',async()=>{
+  if(!sample)return;
+  if(!S.equipo||!(S.falla.trim()||S.realizado.trim())){toast('Primero elige el equipo y anota la falla o el trabajo');return}
+  const b=$('#bAi');b.disabled=true;$('#aiMsg').textContent='Redactando…';
+  const datos=`Equipo: ${eqName(S)}\nPatente/N° interno: ${S.patente}\nMarca y modelo: ${S.marca}\nKm/horómetro: ${S.km}\nTipo de trabajo: ${S.trabajo}\nFalla reportada: ${S.falla}\nTrabajo realizado: ${S.realizado}\nRepuestos e insumos: ${S.repuestos}\nEstado final: ${S.estado}\nFotos: ${S.fotos.length} (${ETAPAS.map(e=>e+': '+S.fotos.filter(f=>f.etapa===e).length).join(', ')})\nNotas del mecánico: ${S.informe}`;
+  const prompt=`Eres jefe de taller mecánico en Chile. Con las notas rápidas de un mecánico, redacta un informe técnico breve, claro y profesional en español. Usa solo los hechos dados: no inventes mediciones, causas ni repuestos. Si falta algo importante, escribe "No informado". Texto plano, sin Markdown ni asteriscos, con estos títulos en mayúsculas, cada uno en su propia línea:\nANTECEDENTES DEL EQUIPO\nFALLA REPORTADA\nDIAGNÓSTICO\nTRABAJOS REALIZADOS\nREPUESTOS E INSUMOS\nESTADO FINAL Y RECOMENDACIONES\n\nNotas:\n${datos}`;
+  try{const r=await sample(prompt,{modelTier:'default',onText:({text})=>{if(text&&text!=='Thinking...'){$('#informe').value=text}}});S.informe=r.text.trim();$('#informe').value=S.informe;persist();$('#aiMsg').textContent='Listo. Revisa y corrige si hace falta.'}
+  catch(err){$('#aiMsg').textContent=err?.code==='rate_limited'?'Demasiadas solicitudes, espera un momento.':'No se pudo redactar ahora.';if(err?.code==='not_granted')b.hidden=true}
+  b.disabled=false;
+});
+
+/* ---------- guardar ---------- */
+const pad=n=>String(n).padStart(2,'0');
+function newId(){const d=new Date();return `OT-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`}
+$('#bSave').addEventListener('click',async()=>{
+  if(saving)return;
+  if(!S.equipo){toast('Elige el tipo de equipo');return}
+  if(!S.patente.trim()){toast('Falta la patente o N° interno');$('#patente').focus();return}
+  if(!S.falla.trim()&&!S.realizado.trim()){toast('Anota la falla o el trabajo realizado');return}
+  if(uploading){toast('Espera que terminen de subir las fotos');return}
+  if(!db){toast('Sin conexión al historial. Revisa que hayas iniciado sesión.');return}
+  saving=true;$('#bSave').disabled=true;
+  const id=S.id||newId();const now=Date.now();
+  const doc={equipo:S.equipo,equipoOtro:S.equipoOtro,patente:S.patente.trim().toUpperCase(),marca:S.marca,km:S.km,trabajo:S.trabajo,falla:S.falla,realizado:S.realizado,repuestos:S.repuestos,estado:S.estado,informe:S.informe,fotos:S.fotos,mecanico:S.mecanico,creado:S.creado||now,actualizado:now};
+  try{await db.doc('informes/'+id).set(doc);toast(`Informe ${id} guardado`);const m=S.mecanico;S=blank();S.mecanico=m;persist();renderForm();show('lista')}
+  catch(err){toast('No se pudo guardar. Intenta otra vez.')}
+  saving=false;$('#bSave').disabled=false;
+});
+$('#bNew').addEventListener('click',()=>{
+  if((S.falla||S.realizado||S.fotos.length)&&$('#bNew').dataset.sure!=='1'){$('#bNew').dataset.sure='1';$('#bNew').textContent='¿Seguro?';setTimeout(()=>{$('#bNew').dataset.sure='';$('#bNew').textContent='Limpiar'},3000);return}
+  $('#bNew').dataset.sure='';$('#bNew').textContent='Limpiar';const m=S.mecanico;S=blank();S.mecanico=m;persist();renderForm();scrollTo(0,0);
+});
+
+/* ---------- historial ---------- */
+chips($('#fEstado'),['Todos',...EST],fEst,'fe');
+$('#fEstado').addEventListener('click',e=>{const b=e.target.closest('[data-fe]');if(!b)return;fEst=b.dataset.fe;chips($('#fEstado'),['Todos',...EST],fEst,'fe');renderList()});
+$('#q').addEventListener('input',renderList);
+function filtered(){const q=$('#q').value.trim().toLowerCase();return rows.filter(r=>(fEst==='Todos'||r.estado===fEst)&&(!q||[r.id,r.patente,eqName(r),r.marca,r.mecanico,r.falla,r.realizado].join(' ').toLowerCase().includes(q)))}
+function renderList(){
+  $('#cnt').textContent=rows.length;
+  const L=filtered();
+  $('#list').innerHTML=L.map(r=>`<button class="it" data-open="${esc(r.id)}">${r.fotos?.length?`<img class="ph" src="${esc(pic(r.fotos[0]))}" alt="">`:`<span class="ph">${eqIcon(r.equipo)}</span>`}<span><h3>${esc(eqName(r))} · ${esc(r.patente)}</h3><p>${esc(r.id)} · ${esc(fdate(r.creado))}</p><p>${esc(r.mecanico||'Sin mecánico')} · ${esc(r.trabajo)} · ${r.fotos?.length||0} fotos</p><span class="${stCls(r.estado)}">${esc(r.estado)}</span></span></button>`).join('');
+  const em=$('#empty');em.hidden=L.length>0&&!!db;
+  if(!L.length&&em.dataset.state!=='loading')em.textContent=rows.length?'Ningún informe coincide con la búsqueda.':'Aún no hay informes. Crea el primero en "Nuevo informe".';
+}
+$('#list').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openSheet(b.dataset.open)});
+addEventListener('claude:export',e=>e.detail.setRows('#list',filtered().map(r=>({'Orden':r.id,'Fecha':fdate(r.creado),'Equipo':eqName(r),'Patente':r.patente,'Marca y modelo':r.marca,'Km/horómetro':r.km,'Tipo de trabajo':r.trabajo,'Falla':r.falla,'Trabajo realizado':r.realizado,'Repuestos':r.repuestos,'Estado':r.estado,'Mecánico':r.mecanico,'Fotos':r.fotos?.length||0,'Informe':r.informe}))));
+
+function txt(r){return `INFORME TÉCNICO ${r.id}\nFecha: ${fdate(r.creado)}\nEquipo: ${eqName(r)}\nPatente/N° interno: ${r.patente}\nMarca y modelo: ${r.marca||'-'}\nKm/horómetro: ${r.km||'-'}\nTipo de trabajo: ${r.trabajo}\nEstado: ${r.estado}\nMecánico: ${r.mecanico||'-'}\n\nFalla reportada:\n${r.falla||'-'}\n\nTrabajo realizado:\n${r.realizado||'-'}\n\nRepuestos e insumos:\n${r.repuestos||'-'}\n${r.informe?'\n'+r.informe+'\n':''}`}
+function openSheet(id){
+  const r=rows.find(x=>x.id===id);if(!r)return;
+  const sec=(t,v)=>v?`<h3 style="font-size:20px;margin:14px 0 6px">${t}</h3><div class="pre">${esc(v)}</div>`:'';
+  $('#sheetIn').innerHTML=`<h2>${esc(eqName(r))} · ${esc(r.patente)}</h2><p class="hint">${esc(r.id)} · ${esc(fdate(r.creado))}${r.actualizado&&r.actualizado!==r.creado?' · editado '+esc(fdate(r.actualizado)):''}</p>
+  <dl><dt>Marca y modelo</dt><dd>${esc(r.marca||'-')}</dd><dt>Km/horómetro</dt><dd>${esc(r.km||'-')}</dd><dt>Trabajo</dt><dd>${esc(r.trabajo)}</dd><dt>Estado</dt><dd><span class="${stCls(r.estado)}">${esc(r.estado)}</span></dd><dt>Mecánico</dt><dd>${esc(r.mecanico||'-')}</dd></dl>
+  ${sec('Falla reportada',r.falla)}${sec('Trabajo realizado',r.realizado)}${sec('Repuestos e insumos',r.repuestos)}${sec('Informe técnico',r.informe)}
+  ${r.fotos?.length?`<h3 style="font-size:20px;margin:14px 0 6px">Fotos (${r.fotos.length})</h3><div class="gal">${r.fotos.map(f=>`<figure><a href="${esc(pic(f))}" target="_blank" rel="noopener"><img src="${esc(pic(f))}" alt="${esc(f.etapa)}"></a><figcaption>${esc(f.etapa)}</figcaption></figure>`).join('')}</div>`:''}
+  <div class="acts"><button class="big" data-pdf="${esc(r.id)}" ${downloads?'':'hidden'}>Descargar PDF</button><button class="ghost" data-copy="${esc(r.id)}">Copiar texto</button><button class="ghost" data-edit="${esc(r.id)}">Editar / completar</button><button class="ghost" data-close="1">Cerrar</button></div><p class="hint" id="sheetMsg"></p>`;
+  $('#sheet').hidden=false;
+}
+$('#sheet').addEventListener('click',async e=>{
+  if(e.target.id==='sheet'){$('#sheet').hidden=true;return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;const r=rows.find(x=>x.id===(d.pdf||d.copy||d.edit));
+  if(d.close){$('#sheet').hidden=true}
+  else if(d.copy){try{await navigator.clipboard.writeText(txt(r));toast('Texto copiado')}catch(err){$('#sheetMsg').textContent='No se pudo copiar en este navegador.'}}
+  else if(d.edit){S={...blank(),...JSON.parse(JSON.stringify(r))};S.mecanico=S.mecanico||ls.get('desmaq-mecanico')||'';persist();renderForm();$('#sheet').hidden=true;show('nuevo')}
+  else if(d.pdf){b.disabled=true;$('#sheetMsg').textContent='Armando PDF…';try{await pdf(r);$('#sheetMsg').textContent=''}catch(err){$('#sheetMsg').textContent=err?.code==='declined'?'Descarga cancelada.':'No se pudo generar el PDF.'}b.disabled=false}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('#sheet').hidden=true});
+
+/* ---------- PDF ---------- */
+let jsp=null;
+function loadJsPDF(){return jsp||(jsp=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf.jsPDF);s.onerror=()=>{jsp=null;ko(new Error('lib'))};document.head.appendChild(s)}))}
+async function imgData(f){const b=await (await fetch(pic(f))).blob();const u=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});const im=new Image();await new Promise(ok=>{im.onload=ok;im.onerror=ok;im.src=u});return {u,w:im.naturalWidth||4,h:im.naturalHeight||3}}
+async function pdf(r){
+  const J=await loadJsPDF();const doc=new J({unit:'mm',format:'a4'});const M=15,PW=210,CW=PW-2*M;let y=0;
+  const head=()=>{doc.setFillColor(29,33,36);doc.rect(0,0,PW,24,'F');doc.setFillColor(255,194,26);doc.rect(M,7,12,10,'F');doc.setTextColor(22,24,26);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text('DQ',M+2.2,13.6);doc.setTextColor(255,255,255);doc.setFontSize(16);doc.text('Informe técnico de taller',M+16,14);doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(r.id,PW-M,14,{align:'right'});doc.setTextColor(22,24,26);y=34};
+  const need=h=>{if(y+h>282){doc.addPage();head()}};
+  head();
+  const info=[['Fecha',fdate(r.creado)],['Equipo',eqName(r)],['Patente / N° interno',r.patente],['Marca y modelo',r.marca||'-'],['Km / horómetro',r.km||'-'],['Tipo de trabajo',r.trabajo],['Estado',r.estado],['Mecánico',r.mecanico||'-']];
+  doc.setFontSize(10);
+  info.forEach(([k,v],i)=>{const x=M+(i%2)*(CW/2),yy=y+Math.floor(i/2)*11;doc.setTextColor(91,96,102);doc.text(k,x,yy);doc.setTextColor(22,24,26);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize(String(v),CW/2-4)[0],x,yy+5);doc.setFont('helvetica','normal')});
+  y+=Math.ceil(info.length/2)*11+4;
+  const sec=(t,v)=>{if(!v||!v.trim())return;need(16);doc.setFillColor(255,194,26);doc.rect(M,y-4,2,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(t,M+5,y+1);y+=8;doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.splitTextToSize(v.trim(),CW).forEach(l=>{need(6);doc.text(l,M,y);y+=5.2});y+=4};
+  sec('Falla reportada',r.falla);sec('Trabajo realizado',r.realizado);sec('Repuestos e insumos',r.repuestos);sec('Informe técnico',r.informe);
+  if(r.fotos?.length){need(20);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(`Registro fotográfico (${r.fotos.length})`,M,y+1);y+=7;
+    const cw=(CW-6)/2,ch=cw*0.75;let col=0;
+    for(const f of r.fotos){let im;try{im=await imgData(f)}catch(e){continue}
+      if(col===0)need(ch+9);const x=M+col*(cw+6);const s=Math.min(cw/im.w,ch/im.h),w=im.w*s,h=im.h*s;
+      doc.setFillColor(242,242,239);doc.rect(x,y,cw,ch,'F');doc.addImage(im.u,'JPEG',x+(cw-w)/2,y+(ch-h)/2,w,h);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(91,96,102);doc.text(f.etapa,x,y+ch+4);doc.setTextColor(22,24,26);
+      if(col===1){y+=ch+9;col=0}else col=1}
+    if(col===1)y+=ch+9}
+  const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(140,140,140);doc.text(`${r.id} · página ${i} de ${n}`,PW/2,292,{align:'center'})}
+  await downloads.save({filename:`${r.id} ${r.patente||''}.pdf`.replace(/[\\/:*?"<>|]/g,'-'),data:doc.output('blob')});
+}
+
+/* ---------- arranque ---------- */
+$('#localNote').hidden=!LOCAL;
+$('#t-nuevo').addEventListener('click',()=>show('nuevo'));
+$('#t-lista').addEventListener('click',()=>show('lista'));
+const assetsP=use('assets').then(a=>{assets=a;return a});
+use('dictation').then(d=>{if(d)setupDict(d)});
+use('sample').then(s=>{sample=s;$('#bAi').hidden=!s});
+use('downloads').then(d=>{downloads=d});
+const em=$('#empty');em.dataset.state='loading';
+const tm=setTimeout(()=>{if(em.dataset.state==='loading'){em.dataset.state='';em.textContent='No se pudo cargar el historial. Revisa tu conexión o inicia sesión en Claude.'}},10000);
+use('db').then(d=>{
+  db=d;
+  if(!d){clearTimeout(tm);em.dataset.state='';em.textContent='El historial no está disponible: inicia sesión en Claude para verlo y guardar informes.';return}
+  d.collection('informes').orderBy('creado','desc').limit(300).onSnapshot(snap=>{clearTimeout(tm);em.dataset.state='';rows=snap.docs.map(x=>({...x.data(),id:x.id}));renderList();if(!$('#sheet').hidden){}},err=>{clearTimeout(tm);em.dataset.state='';em.textContent='No se pudo cargar el historial.'});
+});
+const start=d=>{
+  let saved=null;try{saved=JSON.parse(ls.get(KEY)||'null')}catch(e){}
+  if(d&&d.S)S=d.S;else if(saved)S={...blank(),...saved};
+  if(d&&d.tab)tab=d.tab;
+  renderForm();show(tab);
+};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,tab}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

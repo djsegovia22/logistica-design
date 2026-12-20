@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block page_heading %}DESTINOS Y GOOGLE MAPS{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% block content %}
+<section class="panel destination-create-panel">
+  <details class="collapsible-toggle" id="destToggle">
+    <summary class="collapsible-summary"><div><h2>AGREGAR DESTINO</h2><p>Haz clic en el mapa para ubicar el punto exacto; los campos de dirección y coordenadas se completan solos.</p></div><span class="btn">+ Agregar destino</span></summary>
+  <div id="destMap" class="destination-map"></div>
+  <form method="post" class="form-grid">
+    <label>Nombre del destino<input name="name" id="destName" placeholder="Ej.: Faena SQM" required></label>
+    <label>Categoría<select name="category" id="destCategory"><option>Faena</option><option>Base</option><option>Cliente</option><option>Proveedor</option><option>Otro</option></select></label>
+    <label class="wide">Dirección completa<input name="address" id="destAddress" placeholder="Se completa al hacer clic en el mapa"></label>
+    <label class="wide">Link de Google Maps<input type="url" name="maps_url" id="destMapsUrl" placeholder="https://maps.google.com/..." required></label>
+    <label class="wide">Coordenadas exactas<input name="coordinates" id="destCoords" placeholder="Haz clic en el mapa para completar"></label>
+    <p class="form-hint wide">También puedes escribir la dirección o pegar coordenadas manualmente sin usar el mapa.</p>
+    <input type="hidden" name="active" value="1">
+    <button class="wide">+ Guardar destino</button>
+  </form>
+  </details>
+</section>
+<section class="panel">
+  <div class="panel-head"><div><h2>DESTINOS REGISTRADOS</h2><p>Los enlaces se usarán en la agenda del operador.</p></div></div>
+  <div class="dest-row-list">
+  {% for d in rows %}
+    <details class="dest-row {{'inactive-destination' if not d.active}}">
+      <summary>
+        <span class="dest-row-name">{{d.name}}</span>
+        <span class="dest-category-chip">{{d.category}}</span>
+        <span class="dest-row-address">{{d.address or 'Sin dirección registrada'}}</span>
+        <span class="coord-badge {{'coord-ok' if d.lat is not none else 'coord-missing'}}">{{'Coordenadas OK' if d.lat is not none else 'Sin coordenadas'}}</span>
+        <span class="status {{'status-available' if d.active else 'status-resting'}}">{{'Activo' if d.active else 'Inactivo'}}</span>
+        <span class="dest-row-chevron">▾</span>
+      </summary>
+      <div class="dest-row-detail">
+        <form method="post" class="destination-edit-form">
+          <input type="hidden" name="destination_id" value="{{d.id}}">
+          <label>Nombre<input name="name" value="{{d.name}}" required></label>
+          <label>Categoría<select name="category">{% for c in ['Faena','Base','Cliente','Proveedor','Otro'] %}<option {{'selected' if d.category==c}}>{{c}}</option>{% endfor %}</select></label>
+          <label class="wide">Dirección<input name="address" value="{{d.address}}"></label>
+          <label class="wide">Link Google Maps<input type="url" name="maps_url" value="{{d.maps_url}}" required></label>
+          <label class="wide">Coordenadas exactas (opcional)<input name="coordinates" value="{{'%s, %s'|format(d.lat,d.lng) if d.lat is not none else ''}}" placeholder="Ej.: -23.3914720, -69.0932280"></label>
+          <label>Estado<select name="active"><option value="1" {{'selected' if d.active}}>Activo</option><option value="0" {{'selected' if not d.active}}>Inactivo</option></select></label>
+          <div class="destination-actions">
+            {% if d.lat is not none %}<button type="button" class="btn outline" onclick="focusDestino({{d.lat}},{{d.lng}},{{d.id}})">📍 Ver en mapa</button>{% endif %}
+            <a class="btn outline" href="{{d.maps_url}}" target="_blank" rel="noopener">Abrir mapa</a>
+            <button>Guardar cambios</button>
+          </div>
+        </form>
+        <form method="post" action="{{url_for('delete_destination',destination_id=d.id)}}" onsubmit="return confirm('¿Eliminar o desactivar este destino?')"><button class="danger destination-delete">Eliminar</button></form>
+      </div>
+    </details>
+  {% else %}<div class="empty-state">No hay destinos registrados.</div>{% endfor %}
+  </div>
+</section>
+<script>
+(function(){
+  var map=null, markersById={};
+
+  function initMap(){
+    if(map) return;
+    var center=[{{map_center[0]}}, {{map_center[1]}}];
+    map=L.map('destMap').setView(center, 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19, attribution:'&copy; OpenStreetMap'
+    }).addTo(map);
+
+    var categoryColors={'Faena':'#ffb511','Base':'#1976d2','Cliente':'#2e9d50','Proveedor':'#6f42c1','Otro':'#8a8e92'};
+    function colorFor(cat){ return categoryColors[cat] || '#555'; }
+    function markerIcon(color){
+      return L.divIcon({className:'', html:'<span style="display:block;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+color+';border:2px solid #111"></span>', iconSize:[16,16], iconAnchor:[8,16]});
+    }
+
+    var existing = {{ located|tojson }};
+    existing.forEach(function(d){
+      var m=L.marker([d.lat,d.lng],{icon:markerIcon(colorFor(d.category))}).addTo(map);
+      var pop=document.createElement('div'); pop.textContent=d.name+' · '+d.category+(d.address?' · '+d.address:''); m.bindPopup(pop);
+      markersById[d.id]=m;
+    });
+
+    var newMarker=null;
+    map.on('click', function(e){
+      var lat=e.latlng.lat.toFixed(6), lng=e.latlng.lng.toFixed(6);
+      if(newMarker){ map.removeLayer(newMarker); }
+      newMarker=L.marker([lat,lng],{icon:markerIcon('#d93025')}).addTo(map);
+      document.getElementById('destCoords').value=lat+', '+lng;
+      var mapsUrlField=document.getElementById('destMapsUrl');
+      if(!mapsUrlField.value){ mapsUrlField.value='https://www.google.com/maps?q='+lat+','+lng; }
+      var addressField=document.getElementById('destAddress');
+      addressField.placeholder='Buscando dirección…';
+      fetch('/api/geocodificar-inverso?lat='+lat+'&lng='+lng)
+        .then(function(r){return r.json();})
+        .then(function(data){
+          if(data.ok && !addressField.value){ addressField.value=data.address; }
+          addressField.placeholder='Se completa al hacer clic en el mapa';
+        })
+        .catch(function(){ addressField.placeholder='Se completa al hacer clic en el mapa'; });
+      document.getElementById('destName').focus();
+    });
+  }
+
+  var toggle=document.getElementById('destToggle');
+  toggle.addEventListener('toggle', function(){
+    if(toggle.open){
+      initMap();
+      setTimeout(function(){ map.invalidateSize(); }, 60);
+    }
+  });
+
+  window.focusDestino=function(lat,lng,id){
+    toggle.open=true;
+    initMap();
+    setTimeout(function(){
+      map.invalidateSize();
+      map.setView([lat,lng], 15);
+      document.getElementById('destMap').scrollIntoView({behavior:'smooth', block:'center'});
+      var m=markersById[id];
+      if(m) m.openPopup();
+    }, 80);
+  };
+})();
+</script>
+{% endblock %}

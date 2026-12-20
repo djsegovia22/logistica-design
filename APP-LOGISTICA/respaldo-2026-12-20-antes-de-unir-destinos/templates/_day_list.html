@@ -1,0 +1,40 @@
+    <div class="day-list">
+      <div class="day-list-head">
+        <span>{{list_groups|length}} persona{{'s' if list_groups|length!=1}} con actividades</span>
+        {% if list_summary %}<button type="button" class="btn outline" onclick="copyDayList(this)">Copiar resumen</button>{% endif %}
+      </div>
+      {% for p in list_groups %}
+      <section class="day-list-person">
+        <header>
+          <b>{{p.name}}</b>
+          {% if p.vehicle %}<span class="day-list-vehicle">🚚 {{p.vehicle}}</span>{% endif %}
+          <span class="day-list-load">{{p.n_tasks}} actividad{{'es' if p.n_tasks!=1}} · {{p.hours}}</span>
+          {% if p.user_id %}<a class="day-list-edit" href="{{url_for('operator_tasks_view',user_id=p.user_id,fecha=list_day)}}">Editar</a>{% endif %}
+        </header>
+        {% for x in p.rows %}
+        <div class="day-list-row {{'is-done' if x.done}}">
+          {% if x.kind=='task' %}
+          <form method="post" action="{{url_for('toggle_operator_task',task_id=x.id)}}"><input type="hidden" name="next" value="{{request.full_path}}">
+            <button type="submit" class="task-check" title="{{'Marcar como pendiente' if x.done else 'Marcar como hecha'}}">{{'✓' if x.done else ''}}</button></form>
+          {% else %}<a class="day-list-req" href="{{x.link}}" title="Requerimiento">📋</a>{% endif %}
+          <span class="day-list-time">{{x.start_label}}–{{x.end_label}}</span>
+          <span class="day-list-title">{{x.title}}
+            {% for m in x.mates %}<span class="day-list-mate">+{{m}}</span>{% endfor %}</span>
+          {% if x.note %}<span class="{{'day-list-alert' if x.kind=='task' else 'day-list-route'}}">{{x.note}}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% else %}
+      <div class="empty-state">No hay actividades para este día. <a href="{{url_for('operator_tasks_view',fecha=list_day)}}">Asignar actividades</a></div>
+      {% endfor %}
+      {% if list_summary %}<pre id="dayListSummary" hidden>{{list_summary}}</pre>{% endif %}
+    </div>
+<script>
+function copyDayList(btn){
+  var text=document.getElementById('dayListSummary').textContent;
+  function done(){ var old=btn.textContent; btn.textContent='¡Copiado!'; setTimeout(function(){ btn.textContent=old; },1500); }
+  if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(done); return; }
+  var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta);
+}
+</script>

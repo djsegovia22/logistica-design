@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block page_heading %}CONFIGURACIÓN{% endblock %}
+{% block content %}
+<div class="config-grid">
+  {% for endpoint,icon,title,text,meta in cards %}
+  <a class="config-card" href="{{url_for(endpoint)}}"><i>{{icon}}</i><div><b>{{title}}</b><p>{{text}}</p><small>{{meta}}</small></div></a>
+  {% endfor %}
+</div>
+{% endblock %}

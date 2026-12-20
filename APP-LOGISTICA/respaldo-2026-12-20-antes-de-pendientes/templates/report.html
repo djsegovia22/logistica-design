@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block page_heading %}INFORME DIARIO{% endblock %}
+{% block content %}
+<div class="report-layout">
+  <section class="panel">
+    <div class="panel-head"><h2>VISTA PREVIA DE HOY</h2><a class="btn outline" href="{{url_for('report_preview')}}" target="_blank">Abrir aparte</a></div>
+    <iframe class="report-frame" src="{{url_for('report_preview')}}" title="Vista previa del informe"></iframe>
+  </section>
+  <aside>
+    <section class="panel">
+      <div class="panel-head"><h2>ENVÍO AUTOMÁTICO</h2><span class="status {{'status-available' if cfg.activo else 'status-resting'}}">{{'Activo' if cfg.activo else 'Desactivado'}}</span></div>
+      <form method="post" class="report-form">
+        <label>Hora de envío<input type="time" name="hora" value="{{cfg.hora}}" required></label>
+        <label>Correos que lo reciben (separados por coma)<textarea name="destinatarios" rows="3" required>{{cfg.lista|join(', ')}}</textarea></label>
+        <label class="task-switch"><input type="checkbox" name="activo" value="1" {{'checked' if cfg.activo}}><span><b>Enviar todos los días</b><small>El PC debe estar encendido y con tu sesión iniciada. Si a esa hora estaba apagado, sale al encenderlo ese mismo día.</small></span></label>
+        <button>Guardar</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>ENVIAR AHORA</h2></div>
+      <form method="post" action="{{url_for('report_send_now')}}" class="report-form" onsubmit="return confirm('¿Enviar el informe de hoy a {{cfg.lista|join(', ')}}?')">
+        <button class="btn outline">📨 Enviar informe de hoy</button>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>ÚLTIMOS ENVÍOS</h2></div>
+      {% for l in log %}<div class="report-log"><span class="status {{'status-available' if l.ok else 'status-cancelled'}}">{{'Enviado' if l.ok else 'Falló'}}</span><div><b>{{l.sent_at[8:10]}}-{{l.sent_at[5:7]}} {{l.sent_at[11:16]}} · {{'automático' if l.kind=='automatico' else 'manual'}}</b><small>{{l.error or l.recipients}}</small></div></div>
+      {% else %}<div class="empty-inline">Todavía no se ha enviado ningún informe.</div>{% endfor %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

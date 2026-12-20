@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block page_heading %}CALENDARIO{% endblock %}
+{% block content %}
+<div class="dash-layout dash-layout-full">
+  <section class="panel dash-cal-panel">
+    <div class="calendar-toolbar">
+      <div class="calendar-nav">
+        <a class="btn outline" href="{{url_for('calendar_view',view=view,user_id=user_filter,vehicle_id=vehicle_filter)}}">Hoy</a>
+        <a class="nav-arrow" href="{{url_for('calendar_view',view=view,anchor=prev_anchor,user_id=user_filter,vehicle_id=vehicle_filter)}}">‹</a>
+        <span class="period-label">📅 {{period_label|upper}}</span>
+        <a class="nav-arrow" href="{{url_for('calendar_view',view=view,anchor=next_anchor,user_id=user_filter,vehicle_id=vehicle_filter)}}">›</a>
+      </div>
+      <div class="dash-cal-toolbar-right">
+        <a class="btn tasks-open-btn" href="{{url_for('operator_tasks_view',user_id=user_filter,fecha=(anchor if view=='dia' else today_iso))}}">📝 Asignar actividades</a>
+        <div class="view-toggle-group">
+          <a class="view-toggle-btn {{'active' if view=='dia'}}" href="{{url_for('calendar_view',view='dia',user_id=user_filter,vehicle_id=vehicle_filter)}}">Hoy</a>
+          <a class="view-toggle-btn {{'active' if view=='semana'}}" href="{{url_for('calendar_view',view='semana',user_id=user_filter,vehicle_id=vehicle_filter)}}">Semana</a>
+          <a class="view-toggle-btn {{'active' if view=='mes'}}" href="{{url_for('calendar_view',view='mes',user_id=user_filter,vehicle_id=vehicle_filter)}}">Mes</a>
+          <a class="view-toggle-btn {{'active' if view=='lista'}}" href="{{url_for('calendar_view',view='lista',anchor=(anchor if view in ('dia','lista') else today_iso),user_id=user_filter,vehicle_id=vehicle_filter)}}">Lista</a>
+        </div>
+        <form method="get" class="dash-cal-filters">
+          <input type="hidden" name="view" value="{{view}}">
+          <input type="hidden" name="anchor" value="{{anchor}}">
+          <select name="user_id" onchange="this.form.submit()">
+            <option value="">Todas las personas</option>
+            {% for o in people %}<option value="{{o.id}}" {% if user_filter==o.id %}selected{% endif %}>{{o.name}}{% if o.is_collaborator %} (colaborador){% endif %}</option>{% endfor %}
+          </select>
+          <select name="vehicle_id" onchange="this.form.submit()">
+            <option value="">Todos los vehículos</option>
+            {% for v in cal_vehicles %}<option value="{{v.id}}" {% if vehicle_filter==v.id %}selected{% endif %}>{{v.name}}</option>{% endfor %}
+          </select>
+        </form>
+      </div>
+    </div>
+
+    {% if view in ('dia','semana') %}
+    <div class="week-cal-wrap">
+      <div class="week-cal-grid" style="--day-count:{{cal_days|length}}">
+        <div class="week-cal-gutter">
+          <div class="week-cal-corner"></div>
+          <div class="week-cal-gutter-body">
+            {% for hm in hour_marks %}<span class="week-cal-hour" style="top:{{hm.top_pct}}%">{{hm.label}}</span>{% endfor %}
+          </div>
+        </div>
+        {% for d in cal_days %}
+        <div class="week-cal-day-col">
+          <div class="week-cal-day-head {{'is-today' if d.is_today}}"><small>{{d.weekday}}</small><b>{{d.label}}</b></div>
+          <div class="week-cal-day-body">
+            {% for hm in hour_marks %}<div class="week-cal-gridline" style="top:{{hm.top_pct}}%"></div>{% endfor %}
+            {% for b in d.blocks %}
+            <a class="week-cal-block" href="javascript:void(0)" onclick="showActivityDetail(this)"
+               data-type="{{b.title}}" data-icon="{{b.icon}}" data-route="{{b.note}}"
+               data-start="{{b.start_label}}" data-end="{{b.end_label}}" data-status="{{b.status_label}}"
+               data-operator="{{b.operator_name}}" data-vehicle="{{b.vehicle_name}}"
+               data-bg="{{b.bg}}" data-fg="{{b.fg}}" data-req-url="{{b.link}}"
+               style="top:{{b.top_pct}}%;height:{{b.height_pct}}%;left:{{b.left_pct}}%;width:{{b.width_pct}}%;background:{{b.bg}};color:{{b.fg}};border-left-color:{{b.fg}}"
+               title="{{b.title}}{% if b.note %} · {{b.note}}{% endif %}{% if b.operator_name %} · {{b.operator_name}}{% endif %}">
+              <div class="week-cal-block-time"><span class="week-cal-block-icon">{{b.icon}}</span>{{b.start_label}}–{{b.end_label}}</div>
+              <div class="week-cal-block-type">{{b.title}}</div>
+              {% if b.note %}<div class="week-cal-block-route">{{b.note}}</div>{% endif %}
+              {% if b.operator_name %}<div class="week-cal-block-op">{{b.operator_name}}{% if b.vehicle_name %} · {{b.vehicle_name}}{% endif %}</div>{% endif %}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% elif view=='lista' %}
+    {% include '_day_list.html' %}
+    {% else %}
+    <div class="month-grid">
+      {% for wd in ['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'] %}<div class="month-weekday-head">{{wd}}</div>{% endfor %}
+      {% for i in range(month_lead_blanks) %}<div class="month-cell is-blank"></div>{% endfor %}
+      {% for d in month_days %}
+      <a class="month-cell {{'is-today' if d.is_today}}" href="{{url_for('calendar_view',view='dia',anchor=d.iso,user_id=user_filter,vehicle_id=vehicle_filter)}}">
+        <b>{{d.day_num}}</b>
+        {% if d.count %}<span class="month-cell-count">{{d.count}} actividad{{'es' if d.count!=1}}</span>
+        <div class="month-cell-dots">{% for c in d.colors %}<span class="month-dot" style="background:{{c}}"></span>{% endfor %}</div>{% endif %}
+      </a>
+      {% endfor %}
+      {% for i in range(month_trail_blanks) %}<div class="month-cell is-blank"></div>{% endfor %}
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="dash-sidebar">
+    <section class="panel dash-side-panel" id="activityDetailPanel">
+      <div class="panel-head"><h2>DETALLE DE ACTIVIDAD</h2></div>
+      <div id="activityDetailBody"><div class="empty-inline">Selecciona una actividad del calendario para ver el detalle.</div></div>
+    </section>
+  </aside>
+</div>
+<script>
+function statLine(label, value){
+  var div=document.createElement('div'); div.className='stat-line';
+  var span=document.createElement('span'); span.textContent=label;
+  var b=document.createElement('b'); b.textContent=value;
+  div.appendChild(span); div.appendChild(b);
+  return div;
+}
+function showActivityDetail(el){
+  document.querySelectorAll('.week-cal-block.active-block').forEach(function(x){ x.classList.remove('active-block'); });
+  el.classList.add('active-block');
+  var body=document.getElementById('activityDetailBody');
+  body.innerHTML='';
+  var head=document.createElement('div'); head.className='activity-detail-head';
+  head.style.background=el.dataset.bg; head.style.color=el.dataset.fg;
+  var icon=document.createElement('span'); icon.className='activity-detail-icon'; icon.textContent=el.dataset.icon;
+  var title=document.createElement('b'); title.textContent=el.dataset.type;
+  head.appendChild(icon); head.appendChild(title);
+  body.appendChild(head);
+  body.appendChild(statLine('Horario', el.dataset.start+' - '+el.dataset.end));
+  if(el.dataset.route) body.appendChild(statLine('Nota', el.dataset.route));
+  if(el.dataset.operator) body.appendChild(statLine('Operador', el.dataset.operator));
+  if(el.dataset.vehicle) body.appendChild(statLine('Equipo', el.dataset.vehicle));
+  body.appendChild(statLine('Estado', el.dataset.status));
+  var link=document.createElement('a'); link.className='btn outline'; link.style.cssText='width:100%;text-align:center;margin-top:12px;display:block';
+  link.href=el.dataset.reqUrl; link.textContent='Ver detalle';
+  body.appendChild(link);
+  document.getElementById('activityDetailPanel').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+</script>
+{% endblock %}

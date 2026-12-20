@@ -1,0 +1,11 @@
+{
+  "APPS_SCRIPT_URL": "https://script.google.com/macros/s/PEGAR_AQUI/exec",
+  "CLAVE": "la-misma-clave-que-pusiste-en-Apps-Script",
+  "PUERTO": 8081,
+  "GREEN_API_URL": "https://XXXX.api.greenapi.com",
+  "GREEN_ID": "idInstance de Green-API",
+  "GREEN_TOKEN": "apiTokenInstance de Green-API",
+  "ADMIN_TELEFONO": "+569XXXXXXXX",
+  "RESUMEN_HORA": "18:00",
+  "RESUMEN_DIAS": "1-5"
+}

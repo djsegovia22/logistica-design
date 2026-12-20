@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block page_heading %}PROVEEDORES{% endblock %}
+{% macro supplier_form(s=None) %}
+  <input type="hidden" name="supplier_id" value="{{s.id if s else ''}}">
+  <label>Proveedor<input name="name" value="{{s.name if s else ''}}" required></label>
+  <label>Razón social<input name="legal_name" value="{{s.legal_name if s else ''}}"></label>
+  <label class="wide">Dirección<input name="address" value="{{s.address if s else ''}}"></label>
+  <label class="wide">Link Google Maps<input name="maps_url" value="{{s.maps_url if s else ''}}" placeholder="https://maps.app.goo.gl/..."></label>
+  <label>Sector<input name="sector" value="{{s.sector if s else ''}}"></label>
+  <label>Fin de semana<input name="weekend" value="{{s.weekend if s else ''}}" placeholder="Ej. Sábado de 9:00 a 14:00 / CERRADO"></label>
+  <label>Apertura AM<input name="am_open" value="{{s.am_open if s else ''}}" placeholder="08:30"></label>
+  <label>Cierre AM<input name="am_close" value="{{s.am_close if s else ''}}" placeholder="13:00 o ----"></label>
+  <label>Apertura PM<input name="pm_open" value="{{s.pm_open if s else ''}}" placeholder="14:00 o ----"></label>
+  <label>Cierre PM<input name="pm_close" value="{{s.pm_close if s else ''}}" placeholder="18:00"></label>
+  <label>Fono sucursal<input name="phone_branch" value="{{s.phone_branch if s else ''}}"></label>
+  <label>Fono contacto<input name="contact_phone" value="{{s.contact_phone if s else ''}}"></label>
+  <label>Vendedor<input name="seller" value="{{s.seller if s else ''}}"></label>
+  <label>Notas<input name="notes" value="{{s.notes if s else ''}}"></label>
+{% endmacro %}
+{% block content %}
+<section class="panel user-create-panel">
+  <details class="collapsible-toggle">
+    <summary class="collapsible-summary"><div><h2>AGREGAR PROVEEDOR</h2><p>Dirección, horarios y contacto para coordinar retiros.</p></div><span class="btn">+ Agregar proveedor</span></summary>
+    <form method="post" class="form-grid user-create-form">{{supplier_form()}}<button class="wide">+ Agregar proveedor</button></form>
+  </details>
+</section>
+<section class="panel">
+  <div class="panel-head"><div><h2>PROVEEDORES REGISTRADOS</h2></div>
+    <input type="search" class="users-search" placeholder="Buscar proveedor, dirección o vendedor…" oninput="filterSuppliers(this.value)"></div>
+  <div class="supplier-list">
+    {% for s in rows %}
+    <details class="supplier-row" data-search="{{(s.name ~ ' ' ~ s.legal_name ~ ' ' ~ s.address ~ ' ' ~ s.seller ~ ' ' ~ s.sector)|lower}}">
+      <summary>
+        <b>{{s.name}}</b>
+        <span class="supplier-addr">📍 {{s.address or 'Sin dirección'}}{% if s.sector %} · {{s.sector}}{% endif %}</span>
+        <span class="supplier-hours {{'is-warn' if '⚠' in s.hours}}">🕒 {{s.hours or 'Sin horario'}}</span>
+        {% if s.maps %}<a class="btn outline supplier-maps" href="{{s.maps}}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps</a>{% endif %}
+      </summary>
+      <div class="supplier-detail">
+        <div class="supplier-facts">
+          <span><b>Razón social</b>{{s.legal_name or '—'}}</span>
+          <span><b>Fin de semana</b>{{s.weekend or '—'}}</span>
+          <span><b>Fono sucursal</b>{{s.phone_branch or '—'}}</span>
+          <span><b>Contacto</b>{{s.contact_phone or '—'}}{% if s.seller %} · {{s.seller}}{% endif %}</span>
+        </div>
+        <form method="post" class="form-grid user-create-form">{{supplier_form(s)}}
+          <div class="row-actions wide"><button class="btn">Guardar cambios</button>
+            <button name="action" value="eliminar" class="danger" onclick="return confirm('¿Eliminar este proveedor?')">Eliminar</button></div>
+        </form>
+      </div>
+    </details>
+    {% else %}<div class="empty-state">Aún no hay proveedores cargados.</div>{% endfor %}
+  </div>
+</section>
+<script>
+function filterSuppliers(q){
+  q=(q||'').trim().toLowerCase();
+  document.querySelectorAll('.supplier-row').forEach(function(r){ r.style.display=!q||r.dataset.search.indexOf(q)>=0?'':'none'; });
+}
+</script>
+{% endblock %}

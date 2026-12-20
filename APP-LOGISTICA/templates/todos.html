@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block page_heading %}PENDIENTES{% endblock %}
+{% macro fields(t=None) %}
+  <label class="todo-f-text">Qué hay que hacer<input name="text" value="{{t.text if t}}" maxlength="160" placeholder="Ej.: Cotizar neumáticos camión tolva" required {{'autofocus' if not t}} autocomplete="off"></label>
+  <label>Quién lo pidió<input name="asked_by" value="{{t.asked_by if t}}" maxlength="60" list="people" placeholder="Nombre" autocomplete="off"></label>
+  <label>Para quién (opcional)<input name="for_whom" value="{{t.for_whom if t}}" maxlength="60" list="people" placeholder="Quién lo hará" autocomplete="off"></label>
+  <label>Fecha límite (opcional)<input type="date" name="due_date" value="{{t.due_date if t}}"></label>
+{% endmacro %}
+{% block content %}
+{% set here=url_for('todos_view',por='para' if por=='para' else None,ver='historial' if history else None) %}
+{% if just_done %}
+<div class="flash todo-banner"><span>✓ Hecho: <b>{{just_done.text}}</b></span><form method="post" action="{{url_for('toggle_todo',todo_id=just_done.id)}}"><input type="hidden" name="next" value="{{here}}"><button class="btn outline">Deshacer</button></form></div>
+{% endif %}
+<datalist id="people">{% for n in names %}<option value="{{n}}">{% endfor %}</datalist>
+<section class="panel">
+  <form method="post" action="{{here if not history else url_for('todos_view')}}" class="todo-form">{{fields()}}<button>+ Anotar</button></form>
+</section>
+<nav class="config-tabs" aria-label="Pendientes">
+  <a class="{{'active' if not history}}" href="{{url_for('todos_view')}}">Abiertos ({{todo_badge.n}})</a>
+  <a class="{{'active' if history}}" href="{{url_for('todos_view',ver='historial')}}">Historial ({{done_total}})</a>
+</nav>
+{% if history %}
+<section class="panel">
+  {% if rows %}<div class="todo-table"><table>
+    <tr><th>Qué</th><th>Quién lo pidió</th><th>Para</th><th>Anotado</th><th>Completado</th><th></th></tr>
+    {% for t in rows %}<tr><td><b>{{t.text}}</b>{% if t.task_user %}<br><a href="{{url_for('operator_tasks_view',user_id=t.task_user,fecha=t.task_date)}}">Actividad de {{t.task_person}} · {{t.task_status|lower}}</a>{% endif %}</td><td>{{t.asked_by or '—'}}</td><td>{{t.for_whom or '—'}}</td>
+      <td>{{t.created_at[8:10]}}-{{t.created_at[5:7]}} {{t.created_at[11:16]}}</td><td>{{t.done_at[8:10]}}-{{t.done_at[5:7]}} {{t.done_at[11:16]}}</td>
+      <td><form method="post" action="{{url_for('toggle_todo',todo_id=t.id)}}"><input type="hidden" name="next" value="{{here}}"><button class="btn outline todo-small">Deshacer</button></form></td></tr>{% endfor %}
+  </table></div>{% if done_total>rows|length %}<p class="tasks-hint">Se muestran los últimos {{rows|length}}.</p>{% endif %}
+  {% else %}<div class="empty-state">Todavía no hay pendientes completados.</div>{% endif %}
+</section>
+{% else %}
+{% if groups %}<div class="todo-order">Agrupar por: <a class="{{'active' if por=='pidio'}}" href="{{url_for('todos_view')}}">quién lo pidió</a> <a class="{{'active' if por=='para'}}" href="{{url_for('todos_view',por='para')}}">para quién</a></div>{% endif %}
+{% for person,items in groups.items() %}
+<section class="panel todo-group">
+  <h2><span class="avatar avatar-sm" style="background:#202225">{{(person or '?')[:1]|upper}}</span>{{person or ('Sin indicar quién lo hará' if por=='para' else 'Sin indicar quién lo pidió')}} <small>{{items|length}}</small></h2>
+  {% for t in items %}
+  <div class="todo-row todo-{{t.state}}" id="p{{t.id}}">
+    <form method="post" action="{{url_for('toggle_todo',todo_id=t.id)}}"><input type="hidden" name="next" value="{{here}}"><button class="task-check" title="Marcar como hecho" aria-label="Marcar como hecho: {{t.text}}"></button></form>
+    <details>
+      <summary><b>{{t.text}}</b>{% set other=t.asked_by if por=='para' else t.for_whom %}{% if other %}<small>{{'Pidió' if por=='para' else 'Para'}} {{other}}</small>{% endif %}<small>Anotado {{t.created_at[8:10]}}-{{t.created_at[5:7]}}</small><span class="todo-edit">Editar</span></summary>
+      <form method="post" action="{{url_for('edit_todo',todo_id=t.id)}}" class="todo-form todo-form-edit"><input type="hidden" name="next" value="{{here}}">{{fields(t)}}<button>Guardar</button>
+        <button name="action" value="eliminar" class="danger" formnovalidate onclick="return confirm('¿Eliminar este pendiente?')">Eliminar</button></form>
+    </details>
+    <span class="todo-due">{{t.due_label}}</span>
+    <a class="btn outline todo-small" href="{{url_for('todo_to_task',todo_id=t.id)}}">Pasar a actividad</a>
+  </div>
+  {% endfor %}
+</section>
+{% else %}<section class="panel"><div class="empty-state">No tienes pendientes. Anota arriba lo que te pidan y aquí quedará hasta que lo marques como hecho.</div></section>{% endfor %}
+{% endif %}
+{% endblock %}

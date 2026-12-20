@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% block page_heading %}RETIROS OC{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>RETIROS OC</h2>
+      <p>Sincronizado desde la hoja de cálculo de órdenes de compra.{% if last_sync %} Última actualización: {{last_sync|replace('T',' ')}}.{% endif %}</p>
+    </div>
+    <a class="btn outline" href="{{url_for('oc_retiros_view',periodo=periodo,actualizar=1)}}">⟳ Actualizar</a>
+  </div>
+
+  <div class="oc-period-tabs">
+    {% for p in oc_periodos %}
+    <a class="oc-period-tab {{'active' if p==periodo}}" href="{{url_for('oc_retiros_view',periodo=p)}}">{{p}}</a>
+    {% endfor %}
+  </div>
+
+  {% if current_user.role=='Administrador' %}
+  <details class="collapsible-toggle oc-dashboard-toggle">
+    <summary class="collapsible-summary"><div><h2>PANEL DE INDICADORES</h2><p>KPIs, estado de retiros y montos por centro de gestión.</p></div><span class="btn">📊 Ver dashboard</span></summary>
+  <div class="kpis kpis-2">
+    <div class="kpi-card"><i>◇</i><div><small>TOTAL OC</small><b>{{total_oc}}</b><span>Órdenes sincronizadas</span></div></div>
+    <div class="kpi-card"><i>◇</i><div><small>MONTO TOTAL</small><b>${{monto_total|clp}}</b><span>Suma de todas las OC</span></div></div>
+  </div>
+  <div class="kpis">
+    {% for item in estado_breakdown %}
+    <div class="kpi-card"><i style="color:{{item.color}}">◇</i><div><small>{{item.label|upper}}</small><b>{{item.qty}}</b><span>{{item.pct}}% del total</span></div></div>
+    {% endfor %}
+  </div>
+
+  <div class="oc-charts-grid">
+    <div class="panel oc-donut-panel">
+      <h3>Estado de Retiros</h3>
+      {% if estado_breakdown %}
+      <div class="oc-donut-wrap">
+        <div class="oc-donut" style="background:conic-gradient({{donut_gradient}})"><div class="oc-donut-hole"><b>{{total_oc}}</b><span>OC</span></div></div>
+        <div class="oc-donut-legend">
+          {% for item in estado_breakdown %}
+          <span class="legend-item"><i class="legend-dot" style="background:{{item.color}}"></i>{{item.label}} <b>{{item.pct}}%</b></span>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}<div class="empty-state">Sin datos para mostrar todavía.</div>{% endif %}
+    </div>
+    <div class="panel oc-bars-panel">
+      <h3>Monto por Centro de Gestión</h3>
+      {% if centro_breakdown %}
+      {% for centro,monto in centro_breakdown %}
+      <div class="bar-row"><span>{{centro}}</span><div><i style="width:{{(monto/max_centro*100)|int if max_centro else 0}}%"></i></div><b>${{monto|clp}}</b></div>
+      {% endfor %}
+      {% else %}<div class="empty-state">Sin datos para mostrar todavía.</div>{% endif %}
+    </div>
+  </div>
+  </details>
+  {% endif %}
+
+  <form method="get" class="calendar-filters oc-filters">
+    <input type="hidden" name="periodo" value="{{periodo}}">
+    <label class="wide-field">Buscar<input type="text" name="buscar" value="{{search}}" placeholder="Nº OC, nombre, proveedor, centro de gestión..."></label>
+    <label>Estado
+      <select name="estado" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for e in estado_options %}<option value="{{e}}" {% if estado_filter==e %}selected{% endif %}>{{e}}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn outline">Filtrar</button>
+    {% if search or estado_filter %}<a class="btn outline" href="{{url_for('oc_retiros_view',periodo=periodo)}}">Limpiar</a>{% endif %}
+  </form>
+
+  <div class="day-timeline-layout oc-layout">
+    <div class="table-wrap">
+      <table class="oc-table">
+        <thead><tr><th>Nº OC</th><th>Nombre OC</th><th>Centro de Gestión</th><th>Proveedor</th><th>Monto</th><th>Estado</th><th>Fecha Aprob.</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+          <tr class="oc-row-toggle {{'oc-row-active' if selected and r.oc_number==selected.oc_number}}"
+              onclick="location.href='{{url_for('oc_retiros_view',periodo=periodo,buscar=search,estado=estado_filter,oc=r.oc_number)}}'">
+            <td><b>{{r.oc_number}}</b></td>
+            <td>{{r.oc_name}}</td>
+            <td>{{r.centro_gestion}}</td>
+            <td>{{r.proveedor}}</td>
+            <td>${{r.monto|clp}}</td>
+            <td><span class="status" style="background:{{estado_retiro_color(r.estado_retiro)}};color:#fff">{{r.estado_retiro or 'Sin retiro'}}</span></td>
+            <td>{{r.fecha_aprobacion}}</td>
+          </tr>
+          {% else %}<tr><td colspan="7"><div class="empty-state">No hay órdenes de compra para este filtro. Se sincroniza automáticamente desde la hoja de cálculo.</div></td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="day-detail-panel oc-detail-panel">
+      {% if selected %}
+      <div class="oc-detail-header">
+        <div>
+          <b class="oc-detail-number">{{selected.oc_number}}</b>
+          <span class="oc-detail-name">{{selected.oc_name or 'Sin nombre'}}</span>
+        </div>
+        <span class="status" style="background:{{estado_retiro_color(selected.estado_retiro)}};color:#fff">{{selected.estado_retiro or 'Sin retiro'}}</span>
+      </div>
+
+      <div class="oc-detail-amount">
+        <small>MONTO</small>
+        <b>${{selected.monto|clp}}</b>
+        <span>{{selected.moneda or '$'}} · {{selected.fecha_aprobacion or 'sin fecha de aprobación'}}</span>
+      </div>
+
+      {% if selected.estado_retiro!='Retirado' %}
+      <form method="post" action="{{url_for('solicitar_retiro')}}" class="oc-solicitar-form">
+        <input type="hidden" name="oc_number" value="{{selected.oc_number}}">
+        <input type="hidden" name="periodo" value="{{periodo}}">
+        <button type="submit" class="btn oc-solicitar-btn">📦 Solicitar retiro</button>
+      </form>
+      {% endif %}
+      {% if last_solicitud %}<p class="oc-solicitud-meta">Último pedido de retiro: <b>{{last_solicitud.requested_by}}</b> · {{last_solicitud.created_at|replace('T',' ')}}</p>{% endif %}
+
+      <div class="oc-detail-fields">
+        <div class="stat-line"><span>Centro de Gestión</span><b>{{selected.centro_gestion or '—'}}</b></div>
+        <div class="stat-line"><span>Proveedor</span><b>{{selected.proveedor or '—'}}</b></div>
+        <div class="stat-line"><span>RUT Proveedor</span><b>{{selected.rut_proveedor or '—'}}</b></div>
+        <div class="stat-line"><span>Solicitante</span><b>{{selected.solicitante or '—'}}</b></div>
+        <div class="stat-line"><span>Fecha de Creación</span><b>{{selected.fecha_creacion or '—'}}</b></div>
+        <div class="stat-line"><span>Estado OC</span><b>{{selected.estado or '—'}}</b></div>
+        <div class="stat-line"><span>Pago</span><b>{{selected.pago or '—'}}</b></div>
+        {% if current_user.role!='Administrador' %}
+        {% set eff_estafeta = (selected_note.estafeta if selected_note and selected_note.estafeta else selected.estafeta) %}
+        {% set eff_equipo = (selected_note.equipo if selected_note and selected_note.equipo else selected.equipo) %}
+        {% if eff_estafeta %}<div class="stat-line"><span>Estafeta</span><b>{{eff_estafeta}}</b></div>{% endif %}
+        {% if eff_equipo %}<div class="stat-line"><span>Equipo</span><b>{{eff_equipo}}</b></div>{% endif %}
+        {% endif %}
+        {% if selected.observacion %}<div class="stat-line"><span>Observación OC</span><b>{{selected.observacion}}</b></div>{% endif %}
+      </div>
+
+      <div class="oc-note-section">
+        {% if current_user.role=='Administrador' %}
+        <b>Estafeta, equipo y observación</b>
+        <form method="post" action="{{url_for('save_oc_note')}}" class="oc-note-form">
+          <input type="hidden" name="oc_number" value="{{selected.oc_number}}">
+          <input type="hidden" name="periodo" value="{{periodo}}">
+          <label>Estafeta<input type="text" name="estafeta" value="{{selected_note.estafeta if selected_note else selected.estafeta}}" placeholder="Nombre de quien retira"></label>
+          <label>Equipo<input type="text" name="equipo" value="{{selected_note.equipo if selected_note else selected.equipo}}" placeholder="Vehículo o equipo asignado"></label>
+          <label>Observación<textarea name="note" rows="3" placeholder="Escribe una observación visible para todos...">{{selected_note.note if selected_note else ''}}</textarea></label>
+          <button type="submit" class="btn outline">Guardar cambios</button>
+        </form>
+        <p class="form-hint">Se guardan solo en esta app y se usan en el informe diario; la planilla de Google no cambia.</p>
+        {% else %}
+        <b>Observación</b>
+        <p class="oc-note-readonly">{{selected_note.note if selected_note and selected_note.note else 'Sin observación del administrador.'}}</p>
+        {% endif %}
+        {% if selected_note and (selected_note.note or selected_note.estafeta or selected_note.equipo) %}<small class="oc-note-meta">Actualizado por {{selected_note.updated_by}} · {{selected_note.updated_at|replace('T',' ')}}</small>{% endif %}
+      </div>
+      {% else %}<div class="empty-state">Selecciona una OC para ver el detalle.</div>{% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}

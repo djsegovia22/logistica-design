@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block page_heading %}MIS SOLICITUDES{% endblock %}
+{% block content %}
+<div class="kanban">
+  {% for status in ['Revisión y confirme','Pendiente','Asignado','En ejecución','Finalizado','Rechazado'] %}
+  <section>
+    <h2>{{status}}</h2>
+    {% for r in rows if r.status==status %}
+    <details class="ticket">
+      <summary>
+        <b>{{r.type}}</b>
+        <span>{{r.need_at|replace('T',' ')}}</span>
+        <span>{{r.origin}} → {{r.destination}}</span>
+        {% if r.operator_name %}<span>{{r.operator_name}} · {{r.vehicle_name}}</span>{% endif %}
+        <span class="ticket-toggle-hint">Ver detalle ▾</span>
+      </summary>
+      <div class="ticket-detail">
+        <div><b>Descripción</b>{{r.description or 'Sin descripción'}}</div>
+        {% if r.dimensions %}<div><b>Dimensiones</b>{{r.dimensions}}</div>{% endif %}
+        {% if r.weight_kg %}<div><b>Peso</b>{{r.weight_kg}} kg</div>{% endif %}
+        <div><b>Prioridad</b>{{PRIORITY_LABEL.get(r.priority,r.priority)}}</div>
+        <div><b>Duración estimada</b>{{r.duration_min+r.travel_min}} min{% if r.travel_distance_km %} · {{r.travel_distance_km}} km{% endif %}</div>
+        {% if r.assigned_start %}<div><b>Horario asignado</b>{{r.assigned_start|replace('T',' ')}} - {{(r.assigned_end or '')[11:16]}}</div>{% endif %}
+        {% if r.document_name %}<div><b>Documento</b><a href="{{url_for('view_document',req_id=r.id)}}" target="_blank" rel="noopener">📎 {{r.document_name}}</a></div>{% endif %}
+        {% if r.controller_note and status=='Revisión y confirme' %}<div><b>Observación</b>{{r.controller_note}}</div>{% endif %}
+        {% if r.rejection_reason %}<div><b>Motivo de rechazo</b>{{r.rejection_reason}}</div>{% endif %}
+        {% if r.incident %}<div><b>Incidencia de cierre</b>{{r.incident}}</div>{% endif %}
+        {% if status=='Finalizado' and not r.rating %}
+        <form method="post" action="{{url_for('rate',req_id=r.id)}}">
+          <select name="rating">{% for i in [5,4,3,2,1] %}<option>{{i}}</option>{% endfor %}</select>
+          <input name="feedback" placeholder="Comentario">
+          <button>Evaluar</button>
+        </form>
+        {% elif r.rating %}<div><b>Calificación</b>★ {{r.rating}} · {{r.feedback}}</div>{% endif %}
+      </div>
+    </details>
+    {% else %}<div class="empty-state">Sin solicitudes en este estado.</div>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

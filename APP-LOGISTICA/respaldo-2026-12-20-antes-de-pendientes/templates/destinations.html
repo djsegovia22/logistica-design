@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block page_heading %}DESTINOS Y PROVEEDORES{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+{% endblock %}
+{% macro place_form(d=None) %}
+  {% set v=d or {} %}
+  {% if d %}<input type="hidden" name="destination_id" value="{{d.id}}">{% endif %}
+  <label>Nombre<input name="name" value="{{v.name}}" {{'id=destName' if not d}} placeholder="Ej.: Faena SQM o Dartel" required></label>
+  <label>Categoría<select name="category">{% for c in categories %}<option {{'selected' if v.category==c}}>{{c}}</option>{% endfor %}</select></label>
+  <label>Dirección<input name="address" value="{{v.address}}" {{'id=destAddress' if not d}} placeholder="Calle y número"></label>
+  <label>Ciudad<input name="city" value="{{v.city if d else 'Antofagasta'}}"></label>
+  <label>Link de Google Maps<input type="url" name="maps_url" value="{{v.maps_url}}" {{'id=destMapsUrl' if not d}} placeholder="https://maps.app.goo.gl/..."></label>
+  <label>Coordenadas (opcional)<input name="coordinates" value="{{'%s, %s'|format(d.lat,d.lng) if d and d.lat is not none}}" {{'id=destCoords' if not d}} placeholder="Se buscan solas con la dirección"></label>
+  <h3 class="wide place-form-title">Horario de atención</h3>
+  <div class="wide place-hours">
+    <label>Abre (mañana)<input name="am_open" value="{{v.am_open}}" placeholder="08:30"></label>
+    <label>Cierra (mañana)<input name="am_close" value="{{v.am_close}}" placeholder="13:00 o ----"></label>
+    <label>Abre (tarde)<input name="pm_open" value="{{v.pm_open}}" placeholder="14:00 o ----"></label>
+    <label>Cierra (tarde)<input name="pm_close" value="{{v.pm_close}}" placeholder="18:00"></label>
+  </div>
+  <label class="wide">Fin de semana<input name="weekend" value="{{v.weekend}}" placeholder="Ej.: Sábado de 9:00 a 14:00 / CERRADO"></label>
+  <h3 class="wide place-form-title">Contacto</h3>
+  <label>Teléfono sucursal<input name="phone_branch" value="{{v.phone_branch}}"></label>
+  <label>Teléfono contacto<input name="contact_phone" value="{{v.contact_phone}}"></label>
+  <label>Vendedor o contacto<input name="seller" value="{{v.seller}}"></label>
+  <label>Razón social<input name="legal_name" value="{{v.legal_name}}"></label>
+  <label>Sector<input name="sector" value="{{v.sector}}"></label>
+  <label>Notas<input name="notes" value="{{v.notes}}"></label>
+{% endmacro %}
+{% block content %}
+<section class="panel destination-create-panel">
+  <details class="collapsible-toggle" id="destToggle">
+    <summary class="collapsible-summary"><div><h2>AGREGAR DESTINO O PROVEEDOR</h2><p>Solo el nombre es obligatorio. Puedes hacer clic en el mapa para ubicar el punto exacto.</p></div><span class="btn">+ Agregar</span></summary>
+    <div id="destMap" class="destination-map"></div>
+    <form method="post" class="form-grid">{{place_form()}}<button class="wide">+ Guardar</button></form>
+  </details>
+</section>
+<section class="panel">
+  <div class="panel-head place-head"><h2>REGISTRADOS (<span id="placeCount">{{rows|length}}</span>)</h2>
+    <div class="place-filters"><input type="search" id="placeSearch" aria-label="Buscar" placeholder="Buscar nombre, dirección o contacto…" oninput="filterPlaces()">
+    <select id="placeCategory" aria-label="Categoría" onchange="filterPlaces()"><option value="">Todas las categorías</option>{% for c in categories %}<option>{{c}}</option>{% endfor %}</select></div></div>
+  <div class="supplier-list">
+  {% for d in rows %}
+    <details class="supplier-row place-row {{'inactive-destination' if not d.active}}" data-category="{{d.category}}" data-search="{{[d.name,d.legal_name,d.address,d.city,d.sector,d.seller,d.category]|join(' ')}}">
+      <summary>
+        <span class="place-name"><b>{{d.name}}</b> <span class="dest-category-chip">{{d.category}}</span>{% if not d.active %} <span class="status status-resting">Inactivo</span>{% endif %}</span>
+        <span class="supplier-addr">📍 {{d.address or 'Sin dirección'}}{% if d.sector %} · {{d.sector}}{% endif %}</span>
+        <span class="supplier-hours {{'is-warn' if '⚠' in d.hours}}">🕒 {{d.hours or 'Sin horario'}}</span>
+        {% if d.maps %}<a class="btn outline supplier-maps" href="{{d.maps}}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Maps</a>{% endif %}
+      </summary>
+      <div class="supplier-detail">
+        <form method="post" class="form-grid">{{place_form(d)}}
+          <label>Estado<select name="active"><option value="1" {{'selected' if d.active}}>Activo</option><option value="0" {{'selected' if not d.active}}>Inactivo</option></select></label>
+          <div class="row-actions wide"><button class="btn">Guardar cambios</button>
+            {% if d.lat is not none %}<button type="button" class="btn outline" onclick="focusDestino({{d.lat}},{{d.lng}},{{d.id}})">📍 Ver en mapa</button>{% endif %}
+            <button class="danger" formnovalidate formaction="{{url_for('delete_destination',destination_id=d.id)}}" onclick="return confirm('¿Eliminar este registro?')">Eliminar</button></div>
+        </form>
+      </div>
+    </details>
+  {% endfor %}
+  <div class="empty-state" id="placeEmpty" {{'hidden' if rows}}>No hay registros que mostrar.</div>
+  </div>
+</section>
+<script>
+(function(){
+  var map=null, markersById={};
+
+  function initMap(){
+    if(map) return;
+    var center=[-23.6509,-70.3975];
+    map=L.map('destMap').setView(center, 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+      maxZoom:19, attribution:'&copy; OpenStreetMap'
+    }).addTo(map);
+
+    var categoryColors={'Faena':'#ffb511','Base':'#1976d2','Cliente':'#2e9d50','Proveedor':'#6f42c1','Otro':'#8a8e92'};
+    function colorFor(cat){ return categoryColors[cat] || '#555'; }
+    function markerIcon(color){
+      return L.divIcon({className:'', html:'<span style="display:block;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:'+color+';border:2px solid #111"></span>', iconSize:[16,16], iconAnchor:[8,16]});
+    }
+
+    var existing = {{ located|tojson }};
+    existing.forEach(function(d){
+      var m=L.marker([d.lat,d.lng],{icon:markerIcon(colorFor(d.category))}).addTo(map);
+      var pop=document.createElement('div'); pop.textContent=d.name+' · '+d.category+(d.address?' · '+d.address:''); m.bindPopup(pop);
+      markersById[d.id]=m;
+    });
+
+    var newMarker=null;
+    map.on('click', function(e){
+      var lat=e.latlng.lat.toFixed(6), lng=e.latlng.lng.toFixed(6);
+      if(newMarker){ map.removeLayer(newMarker); }
+      newMarker=L.marker([lat,lng],{icon:markerIcon('#d93025')}).addTo(map);
+      document.getElementById('destCoords').value=lat+', '+lng;
+      var mapsUrlField=document.getElementById('destMapsUrl');
+      if(!mapsUrlField.value){ mapsUrlField.value='https://www.google.com/maps?q='+lat+','+lng; }
+      var addressField=document.getElementById('destAddress');
+      addressField.placeholder='Buscando dirección…';
+      fetch('/api/geocodificar-inverso?lat='+lat+'&lng='+lng)
+        .then(function(r){return r.json();})
+        .then(function(data){
+          if(data.ok && !addressField.value){ addressField.value=data.address; }
+          addressField.placeholder='Se completa al hacer clic en el mapa';
+        })
+        .catch(function(){ addressField.placeholder='Se completa al hacer clic en el mapa'; });
+      document.getElementById('destName').focus();
+    });
+  }
+
+  var toggle=document.getElementById('destToggle');
+  toggle.addEventListener('toggle', function(){
+    if(toggle.open){
+      initMap();
+      setTimeout(function(){ map.invalidateSize(); }, 60);
+    }
+  });
+
+  window.focusDestino=function(lat,lng,id){
+    toggle.open=true;
+    initMap();
+    setTimeout(function(){
+      map.invalidateSize();
+      map.setView([lat,lng], 15);
+      document.getElementById('destMap').scrollIntoView({behavior:'smooth', block:'center'});
+      var m=markersById[id];
+      if(m) m.openPopup();
+    }, 80);
+  };
+})();
+</script>
+<script>
+function filterPlaces(){
+  var norm=function(t){ return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); };
+  var q=norm(document.getElementById('placeSearch').value.trim()), cat=document.getElementById('placeCategory').value, n=0;
+  document.querySelectorAll('.place-row').forEach(function(r){
+    var show=(!q||norm(r.dataset.search).indexOf(q)>=0)&&(!cat||r.dataset.category===cat); r.hidden=!show; if(show) n++;
+  });
+  document.getElementById('placeCount').textContent=n; document.getElementById('placeEmpty').hidden=n>0;
+}
+</script>
+{% endblock %}

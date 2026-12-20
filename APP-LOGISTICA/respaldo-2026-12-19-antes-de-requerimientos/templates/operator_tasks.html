@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% block page_heading %}ASIGNAR ACTIVIDADES{% endblock %}
+{% block content %}
+<section class="panel tasks-toolbar">
+  <form method="get" class="tasks-picker">
+    <label>Operador
+      <select name="user_id" onchange="this.form.submit()">
+        <option value="">— Elegir operador —</option>
+        {% for o in operators %}<option value="{{o.id}}" {% if selected and selected.id==o.id %}selected{% endif %}>{{o.name}}{% if o.is_collaborator %} (colaborador){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Día
+      <input type="date" name="fecha" value="{{day_iso}}" onchange="this.form.submit()">
+    </label>
+    <div class="tasks-day-nav">
+      <a class="nav-arrow" href="{{url_for('operator_tasks_view',user_id=selected.id if selected else None,fecha=prev_day)}}">‹</a>
+      <a class="btn outline" href="{{url_for('operator_tasks_view',user_id=selected.id if selected else None,fecha=today_iso)}}">Hoy</a>
+      <a class="nav-arrow" href="{{url_for('operator_tasks_view',user_id=selected.id if selected else None,fecha=next_day)}}">›</a>
+      <span class="period-label">{{day_label|upper}}</span>
+    </div>
+  </form>
+</section>
+
+<section class="panel tasks-free">
+  <div class="tasks-free-head"><h2>PERSONAL DEL DÍA</h2><span>{{day_label}} · elige a una persona para asignarle actividades</span></div>
+  <div class="staff-cols">
+    <div class="staff-col staff-free">
+      <h3>🟢 Disponibles <b>{{staff.disponibles|length}}</b></h3>
+      {% for p in staff.disponibles %}
+      <a class="staff-item {{'is-selected' if selected and selected.id==p.id}}" href="{{url_for('operator_tasks_view',user_id=p.id,fecha=day_iso)}}"><span>{{p.name}}</span><small>{{p.label}} · sin actividades</small></a>
+      {% else %}<div class="empty-inline">Nadie libre: todos los que están en turno ya tienen actividades.</div>{% endfor %}
+    </div>
+    <div class="staff-col staff-busy">
+      <h3>🟡 Ocupados / en actividad <b>{{staff.ocupados|length}}</b></h3>
+      {% for p in staff.ocupados %}
+      <a class="staff-item {{'is-selected' if selected and selected.id==p.id}}" href="{{url_for('operator_tasks_view',user_id=p.id,fecha=day_iso)}}"><span>{{p.name}}</span>
+        <small>{{p.n_tasks}} actividad{{'es' if p.n_tasks!=1}} · {{p.hours}}{% if p.done %} · {{p.done}} hecha{{'s' if p.done!=1}}{% endif %}{% if p.reason %} · <em>⚠ {{p.reason}}</em>{% endif %}</small></a>
+      {% else %}<div class="empty-inline">Nadie tiene actividades asignadas este día.</div>{% endfor %}
+    </div>
+    <div class="staff-col staff-off">
+      <h3>⚪ No disponibles <b>{{staff.no_disponibles|length}}</b></h3>
+      {% for p in staff.no_disponibles %}
+      <a class="staff-item {{'is-selected' if selected and selected.id==p.id}}" href="{{url_for('operator_tasks_view',user_id=p.id,fecha=day_iso)}}"><span>{{p.name}}</span><small>{{p.reason}}</small></a>
+      {% else %}<div class="empty-inline">Todo el personal está en turno.</div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if not selected %}
+<section class="panel"><div class="empty-state">Elige un operador para asignarle actividades del día.</div></section>
+{% else %}
+<div class="tasks-layout">
+  <section class="panel tasks-main">
+    <div class="panel-head">
+      <h2>ACTIVIDADES DE {{selected.name|upper}}</h2>
+      <span class="tasks-total">{{tasks|length}} actividad{{'es' if tasks|length!=1}} · {{total_label}}</span>
+    </div>
+
+    <form method="post" action="{{url_for('set_operator_task_vehicle')}}" class="tasks-vehicle-form">
+      <input type="hidden" name="user_id" value="{{selected.id}}"><input type="hidden" name="fecha" value="{{day_iso}}">
+      <label>Vehículo del día
+        <select name="vehicle_id" onchange="this.form.submit()">
+          <option value="">Sin vehículo</option>
+          {% for v in vehicles %}<option value="{{v.id}}" {% if day_vehicle_id==v.id %}selected{% endif %}>{{v.name}}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+
+    <div class="tasks-list">
+      {% for t in tasks %}
+      <div class="task-row {{'is-done' if t.status=='Hecha'}}">
+        <form method="post" action="{{url_for('toggle_operator_task',task_id=t.id)}}">
+          <input type="hidden" name="next" value="{{request.full_path}}">
+          <button type="submit" class="task-check" title="{{'Marcar como pendiente' if t.status=='Hecha' else 'Marcar como hecha'}}">{{'✓' if t.status=='Hecha' else ''}}</button>
+        </form>
+        <div class="task-time"><b>{{t.start_label}}</b><span>{{t.end_label}}</span></div>
+        <details class="task-body">
+          <summary>
+            <span class="task-title">{{t.title}}</span>
+            {% if t.note %}<span class="task-note">{{t.note}}</span>{% endif %}
+            <span class="task-dur">{{t.duration_min}} min{% if t.fixed_time %} · hora fija{% endif %}</span>
+          </summary>
+          <form method="post" action="{{url_for('edit_operator_task',task_id=t.id)}}" class="task-edit-form">
+            <input name="title" value="{{t.title}}" required>
+            <input name="note" value="{{t.note}}" placeholder="Nota (ej. falta aprobación)">
+            <input type="number" name="duration_min" value="{{t.duration_min}}" min="5" max="720" step="5" title="Minutos">
+            <input type="time" name="start_time" value="{{t.start_time}}" title="Hora fija (opcional)">
+            <button type="submit" class="btn">Guardar</button>
+          </form>
+        </details>
+        <form method="post" action="{{url_for('edit_operator_task',task_id=t.id)}}" class="task-actions">
+          <button name="action" value="subir" title="Subir" {{'disabled' if loop.first}}>↑</button>
+          <button name="action" value="bajar" title="Bajar" {{'disabled' if loop.last}}>↓</button>
+          <button name="action" value="eliminar" title="Eliminar" class="task-del" onclick="return confirm('¿Eliminar esta actividad?')">✕</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="empty-state">Aún no hay actividades para este día. Agrega una abajo.</div>
+      {% endfor %}
+    </div>
+
+    <form method="post" action="{{url_for('add_operator_task')}}" class="task-add-form">
+      <input type="hidden" name="user_id" value="{{selected.id}}"><input type="hidden" name="fecha" value="{{day_iso}}">
+      <input type="hidden" name="vehicle_id" value="{{day_vehicle_id or ''}}">
+      <label class="task-add-title">Actividad<input name="title" placeholder="Ej. Bajada bandejas" required></label>
+      <label>Duración (min)<input type="number" name="duration_min" value="30" min="5" max="720" step="5"></label>
+      <label>Hora fija<input type="time" name="start_time"></label>
+      <label class="task-add-note">Nota / estado<input name="note" placeholder="Ej. falta aprobación"></label>
+      <button type="submit" class="btn tasks-open-btn">+ Agregar</button>
+    </form>
+    <p class="tasks-hint">Las actividades sin hora fija se encadenan desde las 08:00, una tras otra, en el orden de la lista.</p>
+  </section>
+
+  <aside class="tasks-side">
+    <button type="button" class="btn tasks-open-btn tasks-copy-btn" onclick="copySummary(this)">📋 Copiar resumen</button>
+    <pre id="tasksSummary" hidden>{{summary}}</pre>
+  </aside>
+</div>
+{% endif %}
+<script>
+function copySummary(btn){
+  var text=document.getElementById('tasksSummary').textContent;
+  function done(){ var old=btn.textContent; btn.textContent='¡Copiado!'; setTimeout(function(){ btn.textContent=old; },1500); }
+  if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(done); return; }
+  var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){} document.body.removeChild(ta);
+}
+</script>
+{% endblock %}

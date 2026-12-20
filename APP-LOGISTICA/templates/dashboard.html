@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="kpis">
+  <div class="kpi-card kpi-static"><i>👷</i><div><small>OPERADORES EN TURNO</small><b>{{on_shift|length}}</b><span>De {{operators_total}} operadores</span></div></div>
+  <div class="kpi-card kpi-static"><i>🚚</i><div><small>VEHÍCULOS DISPONIBLES</small><b>{{vehicles_available}}</b><span>De {{vehicles_total}} vehículos</span></div></div>
+  <div class="kpi-card kpi-static"><i>📝</i><div><small>ACTIVIDADES HOY</small><b>{{tasks_total}}</b><span>{{tasks_total-tasks_done}} por hacer</span></div></div>
+  <div class="kpi-card kpi-static"><i>✅</i><div><small>HECHAS</small><b>{{tasks_done}}</b><span>De {{tasks_total}} actividades</span></div></div>
+  <a class="kpi-card" href="{{url_for('requirements_panel')}}"><i>📋</i><div><small>REQUERIMIENTOS</small><b>{{pending_reqs|length}}</b><span>Por asignar</span></div></a>
+</div>
+
+<div class="dash-layout">
+  <section class="panel dash-cal-panel">
+    <div class="calendar-toolbar">
+      <div class="calendar-nav"><span class="period-label">📅 {{today_label|upper}}</span></div>
+      <div class="dash-cal-toolbar-right">
+        <a class="btn tasks-open-btn" href="{{url_for('operator_tasks_view',fecha=today_iso)}}">📝 Asignar actividades</a>
+        <a class="btn outline" href="{{url_for('calendar_view')}}">Ver calendario</a>
+      </div>
+    </div>
+    {% include '_day_list.html' %}
+  </section>
+
+  <aside class="dash-sidebar">
+    <section class="panel dash-side-panel">
+      <div class="panel-head"><h2>PENDIENTES ({{todos|length}})</h2><a class="btn outline" href="{{url_for('todos_view')}}">Ver todos</a></div>
+      <div class="dash-side-list">
+        {% for t in todos[:6] %}
+        <div class="dash-pending-item todo-{{t.state}}">
+          <form method="post" action="{{url_for('toggle_todo',todo_id=t.id)}}"><input type="hidden" name="next" value="/dashboard"><button class="task-check" title="Marcar como hecho" aria-label="Marcar como hecho: {{t.text}}"></button></form>
+          <a class="dash-pending-info" href="{{url_for('todos_view',_anchor='p%d'|format(t.id))}}"><b>{{t.text}}</b>{% if t.asked_by %}<small>Pidió {{t.asked_by}}</small>{% endif %}</a>
+          <span class="todo-due">{{t.due_label}}</span>
+        </div>
+        {% else %}<div class="empty-inline">No tienes pendientes anotados.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="panel dash-side-panel">
+      <div class="panel-head"><h2>REQUERIMIENTOS POR ASIGNAR</h2><a class="btn outline" href="{{url_for('requirements_panel')}}">Ver todos</a></div>
+      <div class="dash-side-list">
+        {% for p in pending_reqs[:5] %}
+        <a class="dash-pending-item" href="{{url_for('requirements_panel',_anchor='req-%d'|format(p.id))}}">
+          <span class="priority-dot p{{p.priority}}"></span>
+          <div class="dash-pending-info"><b>{{TYPE_ICON.get(p.type,'📦')}} {{p.type}}</b><small>{{p.origin}} → {{p.destination}}</small></div>
+          <span class="dash-pending-time">{{p.need_at[8:10]}}-{{p.need_at[5:7]}} {{p.need_at[11:16]}}</span>
+        </a>
+        {% else %}<div class="empty-inline">No hay requerimientos pendientes.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="panel dash-side-panel">
+      <div class="panel-head"><h2>OPERADORES EN TURNO HOY</h2><a class="btn outline" href="{{url_for('operators_day')}}">Ver todos</a></div>
+      <div class="dash-side-list">
+        {% for o in on_shift %}
+        <div class="dash-side-item">
+          <span class="avatar avatar-sm" style="background:#202225">{{o.name[:1]|upper}}</span>
+          <b>{{o.name}}</b>
+          <span class="status {{'status-assigned' if o.n_tasks else 'status-available'}}">{{ (o.n_tasks ~ ' activ.') if o.n_tasks else 'Disponible' }}</span>
+        </div>
+        {% else %}<div class="empty-inline">Ningún operador en turno hoy.</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="panel dash-side-panel">
+      <div class="panel-head"><h2>VEHÍCULOS EN USO HOY</h2><a class="btn outline" href="{{url_for('vehicles_view')}}">Ver todos</a></div>
+      <div class="dash-side-list">
+        {% for v in vehicles_in_use %}
+        <div class="dash-side-item">
+          <span class="avatar avatar-sm" style="background:#202225">🚚</span>
+          <b>{{v.name}}{% if v.current_people %}<br><small>{{v.current_people|join(', ')}}</small>{% endif %}</b>
+          <span class="status {{v.current_status_class}}">{{v.current_status}}</span>
+        </div>
+        {% else %}<div class="empty-inline">Ningún vehículo en uso hoy.</div>{% endfor %}
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

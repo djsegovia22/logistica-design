@@ -1,0 +1,28 @@
+{
+  "name": "design-bodega",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/michroma": "5.2.5",
+    "@supabase/supabase-js": "2.84.0",
+    "@zxing/browser": "0.1.5",
+    "@zxing/library": "0.21.3",
+    "jspdf": "4.2.1",
+    "jspdf-autotable": "5.0.7",
+    "react": "19.1.1",
+    "react-dom": "19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.12",
+    "@types/react-dom": "19.1.9",
+    "@vitejs/plugin-react": "5.0.2",
+    "typescript": "5.9.2",
+    "vite": "7.1.5"
+  }
+}
