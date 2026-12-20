@@ -1,0 +1,17 @@
+# Claves, usuarios y datos reales: quedan solo en el PC, nunca en este repo público
+.env
+*.db
+**/config.json
+**/usuarios.json
+**/respaldo-*config.json
+ADQUISICIONES/datos/
+**/enlace.json
+**/conexion.json
+**/link-publico.txt
+*.log
+*.err
+*.out
+__pycache__/
+*.pyc
+node_modules/
+PROYECTO-BODEGA/dist/

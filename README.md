@@ -9,7 +9,7 @@ Proyectos reunidos en un solo repositorio, copiados sin cambios:
 | `PROYECTO-BODEGA/` | Proyecto Bodega (React + Supabase) | `Desktop/logistica/design-bodega` y `Desktop/design-bodega-pc` |
 | `APP-LOGISTICA/` | App Logística (Flask) | `Desktop/logistica-basica` |
 
-No se incluyeron carpetas regenerables: `node_modules/`, `__pycache__/` y `.wrangler/`.
+No se incluyeron carpetas regenerables (`node_modules/`, `__pycache__/`, `.wrangler/`, `PROYECTO-BODEGA/dist/`) ni, al ser un repositorio público, las claves, usuarios y datos reales: `.env`, `config.json`, `usuarios.json`, `conexion.json`, `ADQUISICIONES/datos/`, las bases `design.db` y los logs. Esos archivos siguen en el PC. En el código, el ID de la planilla de OC y la clave inicial del administrador aparecen como `ID_DE_LA_PLANILLA_OC` y `CAMBIAR_CLAVE_ADMIN`.
 Para reinstalar dependencias: `npm install` (Node) o `pip install -r requirements.txt` (Python).
 
 ## Demo en línea
