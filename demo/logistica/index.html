@@ -6,21 +6,16 @@
 <title>App Logística · Demo</title>
 <style>
 html,body{margin:0;height:100%;font:14px/1.4 Inter,system-ui,sans-serif;background:#f4f5f7}
-#bar{position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#00a05a;color:#fff;z-index:2;overflow-x:auto;white-space:nowrap}
-#bar a,#bar button{color:#fff;background:none;border:1px solid #fff8;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer;text-decoration:none}
-#bar b{font-weight:700}
-#bar .sp{flex:1}
-#view{position:fixed;top:38px;left:0;width:100%;height:calc(100% - 38px);border:0;background:#fff}
-#load{position:fixed;inset:38px 0 0;display:grid;place-items:center;background:#fff;z-index:1;text-align:center;color:#333}
+#view{position:fixed;top:0;left:0;width:100%;height:100%;border:0;background:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#fff;z-index:1;text-align:center;color:#333}
 #load[hidden]{display:none}
 #load .b{width:min(320px,80vw);height:8px;border-radius:4px;background:#e6e8eb;overflow:hidden;margin:14px auto 0}
 #load .b i{display:block;height:100%;width:0;background:#00a05a;transition:width .3s}
-#busy{position:fixed;top:38px;left:0;height:3px;width:0;background:#ffb400;z-index:3;transition:width .4s}
+#busy{position:fixed;top:0;left:0;height:3px;width:0;background:#ffb400;z-index:3;transition:width .4s}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div id="bar"><b>App Logística · demo</b><span>Datos de ejemplo. Entrar: <b>admin@demo.cl</b> / <b>demo1234</b> (también usuario@demo.cl y operador@demo.cl)</span><span class="sp"></span><button id="reset" type="button">Restablecer datos</button><a href="../">Volver al menú</a></div>
 <div id="busy"></div>
 <div id="load"><div><div id="msg">Cargando la aplicación…</div><div class="b"><i id="prog"></i></div><p style="color:#777;font-size:13px">La primera vez tarda unos segundos: la app corre completa dentro de tu navegador.</p></div></div>
 <iframe id="view" title="App Logística"></iframe>
@@ -176,11 +171,6 @@ async function sendForm(form, submitter) {
 }
 
 window.demoGo = go;
-$('reset').onclick = async () => {
-  if (!confirm('¿Volver a los datos de ejemplo? Se borra lo que hayas cambiado en esta demo.')) return;
-  try { if (py) { py.FS.unlink('/data/demo.db'); await persist(); } localStorage.removeItem(COOKIE_KEY); } catch (e) {}
-  location.hash = ''; location.reload();
-};
 
 boot().catch(e => { console.error(e); step('No se pudo cargar la demo: ' + e.message, 100); });
 }
