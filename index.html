@@ -4,55 +4,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Logística DESIGN</title>
+<meta name="theme-color" content="#111214">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef0f3);--mute:light-dark(#5a6270,#a3abb8);--card:light-dark(#f4f5f7,#171b22);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root{--y:#ffb511;--bg:#111214;--ink:#f3f3f1;--mute:#a1a6ad;--line:#2a2d31}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 a{color:inherit}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{max-width:1100px;margin:0 auto;padding:40px 20px 8px}
-h1{font-weight:800;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0}
-header p{color:var(--mute);margin:10px 0 0;max-width:62ch}
-main{max-width:1100px;margin:0 auto;padding:24px 20px 40px;position:relative}
-.track{position:absolute;left:44px;top:40px;bottom:72px;width:12px;border-radius:6px;background:linear-gradient(var(--red) 0 25%,var(--blue) 25% 50%,var(--amber) 50% 75%,var(--green) 75%)}
-.st{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);gap:18px;align-items:start;margin-bottom:22px}
-.dot{width:60px;height:60px;border-radius:50%;background:var(--bg);border:10px solid var(--c);z-index:1;position:relative}
-.card{background:var(--card);border-radius:16px;padding:20px 22px;border-left:6px solid var(--c)}
-.card h2{margin:0;font-size:26px;font-weight:800;line-height:1.1}
-.card p{margin:6px 0 14px;color:var(--mute)}
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--c);color:#fff;font-weight:600;text-decoration:none}
-.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--c)}
-.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.amber .btn:not(.alt){color:#111}
-.note{font-size:14px;color:var(--mute);margin-top:10px}
-footer{max-width:1100px;margin:0 auto;padding:0 20px 48px;color:var(--mute);font-size:14px}
+
+/* Fondo: rejilla que se desplaza y un brillo amarillo que respira */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg::before{content:"";position:absolute;inset:-80px;background-image:linear-gradient(#ffffff08 1px,transparent 1px),linear-gradient(90deg,#ffffff08 1px,transparent 1px);background-size:40px 40px;animation:grid 18s linear infinite}
+.bg::after{content:"";position:absolute;width:70vmax;height:70vmax;left:50%;top:-35vmax;transform:translateX(-50%);background:radial-gradient(circle,#ffb51126 0,transparent 60%);animation:glow 7s ease-in-out infinite alternate}
+@keyframes grid{to{transform:translate(40px,40px)}}
+@keyframes glow{from{opacity:.55;transform:translateX(-50%) scale(.9)}to{opacity:1;transform:translateX(-50%) scale(1.08)}}
+
+header{max-width:1180px;margin:0 auto;padding:56px 22px 18px;text-align:center}
+.logo{display:inline-block;font-weight:900;font-size:clamp(40px,8vw,76px);letter-spacing:.06em;line-height:1;position:relative;padding-bottom:12px}
+.logo span{display:inline-block;opacity:0;transform:translateY(26px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i)*60ms)}
+.logo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:var(--y);transform:scaleX(0);transform-origin:left;animation:draw .9s .55s cubic-bezier(.6,0,.2,1) forwards}
+.sub{margin:16px auto 0;color:var(--mute);max-width:52ch;opacity:0;animation:fade .8s .9s forwards}
+.sub b{color:var(--ink);font-weight:600}
+@keyframes up{to{opacity:1;transform:none}}
+@keyframes draw{to{transform:scaleX(1)}}
+@keyframes fade{to{opacity:1}}
+
+/* Camino con un camión que lo recorre */
+.road{max-width:1180px;margin:26px auto 0;padding:0 22px;opacity:0;animation:fade .8s 1.1s forwards}
+.road-in{position:relative;height:34px;border-bottom:3px dashed #ffb51166}
+.truck{position:absolute;bottom:-3px;left:0;width:46px;height:30px;color:var(--y);animation:drive 9s linear infinite}
+@keyframes drive{from{left:-50px}to{left:100%}}
+
+main{max-width:1180px;margin:0 auto;padding:30px 22px 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+
+.app{--c:var(--y);position:relative;display:flex;flex-direction:column;border-radius:20px;padding:26px 24px 24px;background:var(--cb);color:var(--ci);border:1px solid var(--cl);overflow:hidden;text-decoration:none;
+  opacity:0;transform:translateY(40px) scale(.97);animation:card .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(1.2s + var(--i)*140ms);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,border-color .35s}
+@keyframes card{to{opacity:1;transform:none}}
+.app:hover,.app:focus-visible{transform:translateY(-8px);box-shadow:0 22px 50px -18px var(--glow);border-color:var(--c)}
+.app:focus-visible{outline:3px solid var(--c);outline-offset:3px}
+/* Brillo que cruza la tarjeta al pasar el mouse */
+.app::before{content:"";position:absolute;top:0;bottom:0;width:60%;left:-80%;background:linear-gradient(100deg,transparent,#ffffff1f,transparent);transform:skewX(-18deg);transition:left .8s}
+.app:hover::before{left:130%}
+/* Franja de color arriba que se llena */
+.app::after{content:"";position:absolute;left:0;top:0;height:5px;width:100%;background:var(--c);transform:scaleX(.18);transform-origin:left;transition:transform .5s cubic-bezier(.6,0,.2,1)}
+.app:hover::after,.app:focus-visible::after{transform:scaleX(1)}
+
+.ico{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;background:var(--c);color:var(--on);margin-bottom:18px;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.app:hover .ico{transform:rotate(-8deg) scale(1.1)}
+.ico svg{width:30px;height:30px}
+.kick{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.app h2{margin:4px 0 8px;font-size:27px;font-weight:900;line-height:1.1}
+.app p{margin:0 0 18px;color:var(--cm);font-size:15px}
+.note{font-size:13px;color:var(--cm);margin-top:auto;padding-top:14px;border-top:1px solid var(--cl)}
+.go{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:0 20px;border-radius:999px;background:var(--c);color:var(--on);font-weight:800;margin-bottom:16px}
+.go i{display:inline-block;font-style:normal;transition:transform .3s}
+.app:hover .go i{transform:translateX(5px)}
+
+/* Colores de cada aplicación */
+.desmaq{--c:#ffc21a;--on:#16181a;--cb:#16181a;--ci:#f5f5f3;--cm:#a7acb2;--cl:#2b2f33;--glow:#ffc21a80}
+.adq{--c:#fab31c;--on:#191919;--cb:#1f1f1e;--ci:#f1f1ee;--cm:#b4b3ad;--cl:#3b3b39;--glow:#fab31c80}
+.bodega{--c:#fab31b;--on:#2b2b2b;--cb:#2b2b2b;--ci:#ffffff;--cm:#b9bcc2;--cl:#3d4045;--glow:#fab31b80}
+.logi{--c:#ffb511;--on:#151719;--cb:#ffffff;--ci:#202225;--cm:#5f646b;--cl:#e3e5e7;--glow:#ffb51199}
+.logi .kick{color:#9a6a00}
+
+footer{text-align:center;color:var(--mute);font-size:13px;padding:10px 22px 40px;opacity:0;animation:fade 1s 2s forwards}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.logo span,.sub,.road,.app,footer{opacity:1;transform:none}.logo::after{transform:none}.truck{display:none}}
 </style>
 </head>
 <body>
+<div class="bg"></div>
 <header>
-<h1>Logística DESIGN</h1>
-<p>Las cuatro aplicaciones en un solo lugar. Es una demostración: todo funciona en tu navegador con datos de ejemplo y lo que cambies queda guardado solo en tu equipo.</p>
+  <div class="logo" id="logo" aria-label="DESIGN">DESIGN</div>
+  <p class="sub"><b>Logística DESIGN</b>: las cuatro aplicaciones en un solo lugar. Elige una para abrirla.</p>
 </header>
-<main id="list"><div class="track"></div></main>
+<div class="road" aria-hidden="true"><div class="road-in">
+  <svg class="truck" viewBox="0 0 46 30" fill="currentColor"><path d="M2 6h24v16H2zM28 11h9l6 6v5H28z"/><circle cx="10" cy="24" r="4" fill="#111214" stroke="currentColor" stroke-width="3"/><circle cx="35" cy="24" r="4" fill="#111214" stroke="currentColor" stroke-width="3"/></svg>
+</div></div>
+<main id="list"></main>
+<footer>DESIGN · Soluciones de Ingeniería</footer>
 <script>
 {
+const ico={
+ wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 14l-8 8-2.3-2.3a4 4 0 0 0-5-5L4 12l2.3-2.3"/><path d="M14.7 6.3 17 4"/><path d="m3 21 6-6"/></svg>',
+ cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L21.5 8H6"/></svg>',
+ box:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>',
+ truck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 5h13v11H1z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>'
+};
 const apps=[
- {n:"DESMAQ",d:"Informes de taller: trabajos por equipo y patente, fotos de antes, durante y después, informe técnico y PDF.",c:"--red",href:"demo/desmaq/",code:"DESMAQ",note:"Pensada para el celular del mecánico."},
- {n:"Adquisiciones",d:"Seguimiento de compras y retiros de OC, pedidos por WhatsApp o llamada, solicitantes con link personal y usuarios por rol.",c:"--blue",href:"demo/adquisiciones/",code:"ADQUISICIONES",note:"Entrar con admin@demo.cl / demo1234."},
- {n:"Proyecto Bodega",d:"Control de bodega: entregas de EPP con firma, movimientos, escáner de códigos y avisos de stock bajo.",c:"--amber",cls:"amber",href:"demo/bodega/",code:"PROYECTO-BODEGA",note:"Entrar con el celular 9 1234 5678 y PIN 1111."},
- {n:"App Logística",d:"Dashboard, requerimientos, actividades, pendientes, calendario, retiros OC, flota y operadores.",c:"--green",href:"demo/logistica/",code:"APP-LOGISTICA",note:"Entrar con tu correo y la clave de prueba. La primera carga tarda unos segundos."}
+ {cls:"desmaq",i:ico.wrench,k:"Taller",n:"DESMAQ",d:"Informes de taller: trabajos por equipo y patente, fotos de antes, durante y después, informe técnico y PDF.",href:"demo/desmaq/",note:"Entras directo. Pensada para el celular del mecánico."},
+ {cls:"adq",i:ico.cart,k:"Compras",n:"Adquisiciones",d:"Seguimiento de compras y retiros de OC, pedidos por WhatsApp o llamada, solicitantes con link personal y usuarios por rol.",href:"demo/adquisiciones/",note:"Usuario de prueba: admin@demo.cl / demo1234."},
+ {cls:"bodega",i:ico.box,k:"Bodega",n:"Proyecto Bodega",d:"Control de bodega: entregas de EPP con firma, movimientos, escáner de códigos y avisos de stock bajo.",href:"demo/bodega/",note:"Usuario de prueba: celular 9 1234 5678 y PIN 1111."},
+ {cls:"logi",i:ico.truck,k:"Flota y operaciones",n:"App Logística",d:"Dashboard, requerimientos, actividades, pendientes, calendario, retiros OC, flota y operadores.",href:"demo/logistica/",note:"Entra con tu correo de DESIGN. La primera carga tarda unos segundos."}
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-document.getElementById('list').insertAdjacentHTML('beforeend',apps.map(a=>`
-<section class="st ${a.cls||''}" style="--c:var(${a.c})">
- <div class="dot"></div>
- <div class="card"><h2>${esc(a.n)}</h2><p>${esc(a.d)}</p>
- <div class="btns"><a class="btn" href="${esc(a.href)}">Abrir ${esc(a.n)}</a></div>
- <div class="note">${esc(a.note)}</div></div>
-</section>`).join(''));
+document.getElementById('list').innerHTML=apps.map((a,i)=>`
+<a class="app ${a.cls}" style="--i:${i}" href="${esc(a.href)}">
+ <div class="ico">${a.i}</div>
+ <div class="kick">${esc(a.k)}</div>
+ <h2>${esc(a.n)}</h2>
+ <p>${esc(a.d)}</p>
+ <span class="go">Abrir <i>→</i></span>
+ <div class="note">${esc(a.note)}</div>
+</a>`).join('');
+const logo=document.getElementById('logo');
+logo.innerHTML=[...logo.textContent].map((ch,i)=>`<span style="--i:${i}" aria-hidden="true">${ch}</span>`).join('');
 }
 </script>
 </body>
