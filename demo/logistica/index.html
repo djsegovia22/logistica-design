@@ -77,6 +77,20 @@ _ws.generate_password_hash = lambda p, method='scrypt', salt_length=16: _gph(p, 
 os.environ['DB_PATH']='/data/datos-reales.db'; os.environ['UPLOAD_DIR']='/data/uploads'; os.environ['SECRET_KEY']='demo-logistica-basica'
 sys.path.insert(0,'/app')
 import app as A
+# La planilla de Retiros OC se lee desde el navegador (Google permite leerla desde esta página).
+A.OC_SHEET_ID = '1oIS09mnXUPWFBM9c2ZOtAC6ukDm1qXgVvzI_a4LdySY'
+import io, urllib.request as _ur
+from pyodide.http import open_url as _open_url
+_orig_urlopen = _ur.urlopen
+class _Resp(io.BytesIO):
+    pass
+def _urlopen(url, *a, **k):
+    u = url if isinstance(url, str) else url.full_url
+    if u.startswith('https://docs.google.com/'):
+        try: return _Resp(_open_url(u).read().encode('utf-8'))
+        except Exception as e: raise OSError(str(e))
+    return _orig_urlopen(url, *a, **k)
+_ur.urlopen = _urlopen
 client = A.app.test_client()
 def set_cookie(v):
     if v: client.set_cookie('logistica_basica', v)
