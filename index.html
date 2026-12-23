@@ -38,7 +38,9 @@ header{max-width:1180px;margin:0 auto;padding:56px 22px 18px;text-align:center}
 .truck{position:absolute;bottom:-3px;left:0;width:46px;height:30px;color:var(--y);animation:drive 9s linear infinite}
 @keyframes drive{from{left:-50px}to{left:100%}}
 
-main{max-width:1180px;margin:0 auto;padding:30px 22px 30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px}
+main{max-width:1180px;margin:0 auto;padding:30px 22px 30px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media (max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){main{grid-template-columns:minmax(0,1fr)}}
 
 .app{--c:var(--y);position:relative;display:flex;flex-direction:column;border-radius:20px;padding:26px 24px 24px;background:var(--cb);color:var(--ci);border:1px solid var(--cl);overflow:hidden;text-decoration:none;
   opacity:0;transform:translateY(40px) scale(.97);animation:card .8s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(1.2s + var(--i)*140ms);
